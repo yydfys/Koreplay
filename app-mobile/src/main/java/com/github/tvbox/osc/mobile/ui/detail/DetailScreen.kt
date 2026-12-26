@@ -19,6 +19,7 @@ import com.github.tvbox.osc.mobile.ui.player.PlayerHost
 import com.github.tvbox.osc.mobile.ui.player.PlayerSheet
 import com.github.tvbox.osc.mobile.ui.player.PlayerSheets
 import com.github.tvbox.osc.mobile.ui.player.PlayerSession
+import com.github.tvbox.osc.mobile.ui.player.dispatchPlaybackProgress
 import com.github.tvbox.osc.mobile.ui.player.EpisodeNameOverlay
 import com.github.tvbox.osc.mobile.ui.player.LocalPlayerPanelInline
 import com.github.tvbox.osc.mobile.ui.player.isPagePanel
@@ -373,29 +374,11 @@ fun DetailScreen(
                 com.github.tvbox.osc.mobile.node.NodeJsSpiderService.dispatchPendingDanmuPushIfAny()
             }
         }
-        session.onHistoryProgress = progress@{ media, position, duration ->
-            val latest = latestPlaybackState()
-            val info = latest.info ?: return@progress
-            val entry = media.historyEntry ?: return@progress
-            if (info.historyApi != media.historyApi || info.id != entry.id || info.sourceKey != entry.sourceKey) return@progress
-            if (position > 0) {
-                val progress = com.github.tvbox.osc.mobile.extension.PlaybackProgress(
-                    tmdbId = latest.tmdb?.tmdbId?.toString(),
-                    title = info.name,
-                    sourceKey = info.sourceKey,
-                    sourceName = info.sourceName,
-                    vodId = info.id,
-                    pic = info.pic,
-                    position = position,
-                    episodeName = entry.watchedEpisodeName,
-                    episodeIndex = entry.playIndex,
-                    duration = duration,
-                )
-                com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.playbackListeners.forEach { listener ->
-                    runCatching { listener.onProgress(progress) }
-                        .onFailure { android.util.Log.e("DetailScreen", "Playback listener failed", it) }
-                }
-            }
+        session.onHistoryProgress = { media, position, duration ->
+            latestPlaybackState().dispatchPlaybackProgress(media, position, duration, completed = false)
+        }
+        session.onHistoryCompleted = { media, position, duration ->
+            latestPlaybackState().dispatchPlaybackProgress(media, position, duration, completed = true)
         }
         LaunchedEffect(session, showKey, playbackState) {
             session.stopForSwitch()
