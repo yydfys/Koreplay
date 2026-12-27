@@ -155,6 +155,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.unit.sp
+import com.github.tvbox.osc.mobile.ui.modern.modernPalette
 import coil3.compose.AsyncImage
 import com.github.tvbox.osc.mobile.data.DetailInfo
 import com.github.tvbox.osc.mobile.data.DetailUiState
@@ -225,6 +226,8 @@ fun DetailScreen(
     onSelectQuality: (Int) -> Unit = {},
     onSelectEpisode: (Int) -> Unit,
     onPlay: (Int) -> Unit,
+    onConfirmSharedResume: () -> Unit = {},
+    onRejectSharedResume: () -> Unit = {},
     onRefreshLive: (PlayRequest) -> Boolean = { false },
     onPreloadProgress: (android.content.Context, com.github.tvbox.osc.mobile.data.PreloadProgressSnapshot) -> Unit = { _, _ -> },
     onAttachSeamlessDriver: (com.github.tvbox.osc.mobile.data.SeamlessQueueDriver?) -> Unit = {},
@@ -574,6 +577,8 @@ fun DetailScreen(
     // 横屏（平板/折叠屏横放、手机横放未全屏）：左边播放器 + 正在播信息，右边页签内容
     val layout = com.github.tvbox.osc.mobile.ui.adaptive.windowLayout()
     val split = layout.split
+    val showResume = !pip && state.sharedResumeHint.isNotBlank() && state.sharedResumeEpisode >= 0
+    val overlayResume = layout.landscape || fullscreen
     val startInset = com.github.tvbox.osc.mobile.ui.adaptive.safeStartInset()
     val endInset = com.github.tvbox.osc.mobile.ui.adaptive.safeEndInset()
     val usableWidth = layout.widthDp.dp - startInset - endInset
@@ -623,6 +628,9 @@ fun DetailScreen(
                 // 面板和页签内容是同一块区域的两种状态，面板压在页签上而不是浮在详情页上
                 Box(Modifier.weight(1f)) {
                 Column(Modifier.fillMaxSize()) {
+                if (showResume && !overlayResume) {
+                    SharedResumeBar(state.sharedResumeHint, onConfirmSharedResume, onRejectSharedResume)
+                }
                 if (modern) {
                     ModernDetailTabRow(
                         tabs = tabs,
@@ -892,6 +900,13 @@ fun DetailScreen(
                     .offset(y = statusTop)
             },
         )
+        if (showResume && overlayResume) {
+            SharedResumeBar(
+                state.sharedResumeHint, onConfirmSharedResume, onRejectSharedResume,
+                Modifier.align(Alignment.TopEnd).zIndex(3f).padding(top = statusTop, end = endInset)
+                    .widthIn(max = 420.dp),
+            )
+        }
     }
 
     if (state.summaryExpanded && !pip && !inlineHost) {
@@ -965,6 +980,27 @@ fun DetailScreen(
         label = "extensionPush",
     ) { overlay ->
         overlay?.invoke { extensionOverlay = null }
+    }
+}
+
+@Composable
+private fun SharedResumeBar(
+    hint: String,
+    onConfirm: () -> Unit,
+    onReject: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            hint,
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f).clickable(onClick = onConfirm).padding(12.dp),
+        )
+        TextButton(onClick = onReject) { Text("不是同一部", fontSize = 12.sp) }
     }
 }
 
