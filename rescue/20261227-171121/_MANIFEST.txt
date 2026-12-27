@@ -1,0 +1,8 @@
+# 上游删文件归档清单
+上游: ingriddaleusag-dotcom/Koreplay
+我的仓库: yydfys/Koreplay (main)
+时间: 2026-12-27 17:11:23 CST
+上游 head: afaa4237644e547065cf29f2969726e78a7228b2
+被删文件数: 1
+---
+app-mobile/src/main/java/com/github/tvbox/osc/mobile/ui/shortdrama/ShortDramaSourceAssignments.kt
