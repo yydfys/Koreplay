@@ -278,6 +278,8 @@ androidComponents {
 dependencies {
     testImplementation 'org.json:json:20160810'
     implementation project(":core")
+    // VodPlus VPM module SDK (GPL-3.0), see NOTICE
+    implementation files('libs/module-sdk.jar')
 
     implementation platform('androidx.compose:compose-bom:2026.09.00')
     implementation 'androidx.compose.ui:ui'
@@ -331,15 +333,19 @@ def syncChangelog = tasks.register('syncChangelog') {
         sb << '    data class Entry(val hash: String, val date: String, val message: String)\n\n'
         sb << '    val entries: List<Entry> = listOf(\n'
         def count = 0
-        text.readLines().findAll { it.trim() }.findAll { !it.split('\\|', 3)[2].startsWith('chore:') }.each { line ->
+        text.readLines().each { line ->
             def parts = line.split('\\|', 3)
-            if (parts.length == 3) {
+            if (parts.length == 3 && !parts[2].startsWith('chore:')) {
                 def message = parts[2].replace('\\', '\\\\').replace('"', '\\"')
                 sb << '        Entry("' << parts[0] << '", "' << parts[1] << '", "' << message << '"),\n'
                 count++
             }
         }
         sb << '    )\n}\n'
+        if (process.exitValue() != 0 || count == 0) {
+            logger.warn('无法读取 Git 提交记录，保留现有更新日志')
+            return
+        }
         out.withWriter('UTF-8') { it.write(sb.toString()) }
         logger.lifecycle("更新日志：同步 $count 条提交")
     }

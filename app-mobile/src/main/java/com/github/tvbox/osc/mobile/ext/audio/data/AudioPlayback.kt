@@ -20,6 +20,7 @@ import com.github.tvbox.osc.mobile.reading.data.ReadingChapter
 import com.github.tvbox.osc.mobile.reading.data.ReadingDownload
 import com.github.tvbox.osc.mobile.reading.data.ReadingItem
 import com.github.tvbox.osc.mobile.reading.data.ReadingSource
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -106,6 +107,11 @@ object AudioPlayback {
                     }
                     Player.STATE_ENDED -> {
                         playing = false
+                        item?.let { book ->
+                            chapter?.let { done ->
+                                ReadingPushes.bridge?.progress(book.sourceKey, book.id, done.id, 1000, true)
+                            }
+                        }
                         if (chapterIndex < chapters.size - 1) {
                             load(chapterIndex + 1, 0L)
                         } else {
@@ -218,6 +224,7 @@ object AudioPlayback {
                 p.setPlaybackSpeed(speed)
                 p.prepare()
                 p.playWhenReady = true
+                ReadingPushes.bridge?.opened(bookItem.sourceKey, bookItem.id, target.id, 0)
                 saveProgress()
                 return@launch
             }
@@ -245,6 +252,7 @@ object AudioPlayback {
             p.setPlaybackSpeed(speed)
             p.prepare()
             p.playWhenReady = true
+            ReadingPushes.bridge?.opened(bookItem.sourceKey, bookItem.id, target.id, 0)
             saveProgress()
         }
     }
@@ -298,6 +306,12 @@ object AudioPlayback {
         val bookItem = item ?: return
         val target = chapter ?: return
         runCatching { AudioStore.saveProgress(bookItem, chapterIndex, target.name, position) }
+        val permille = if (duration > 0L) {
+            (position.coerceIn(0L, duration) * 1000L / duration).toInt().coerceIn(0, 1000)
+        } else {
+            0
+        }
+        ReadingPushes.bridge?.progress(bookItem.sourceKey, bookItem.id, target.id, permille, false)
     }
 
     fun stop() {

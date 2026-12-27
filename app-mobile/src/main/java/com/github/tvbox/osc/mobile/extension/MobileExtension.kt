@@ -222,6 +222,7 @@ class ExtensionRegistry {
     private val starts = ArrayList<(android.content.Context) -> Unit>()
     private val doubanSources = ArrayList<DoubanDataSource>()
     private val overlays = ArrayList<RootOverlay>()
+    private val readers = mutableMapOf<String, ReaderContent>()
     private val workers = ArrayList<DownloadWorker>()
 
     fun settingsEntry(entry: SettingsEntry) { settings += entry }
@@ -236,6 +237,9 @@ class ExtensionRegistry {
     /** 登记根层常驻内容（见 [RootOverlay]） */
     fun rootOverlay(overlay: RootOverlay) { overlays += overlay }
     /** 登记本模块的下载能力（见 [DownloadWorker]） */
+    fun registerReader(kind: String, content: ReaderContent) { readers[kind] = content }
+    fun reader(kind: String): ReaderContent? = readers[kind]
+
     fun downloadWorker(worker: DownloadWorker) { workers += worker }
     /** 登记外部回调链接的处理（见 [DeepLinkHandler]） */
     fun deepLink(handler: DeepLinkHandler) { deepLinks += handler }
@@ -282,6 +286,7 @@ class ExtensionRegistry {
         starts += other.starts
         doubanSources += other.doubanSources
         overlays += other.overlays
+        readers.putAll(other.readers)
         workers += other.workers
     }
 }

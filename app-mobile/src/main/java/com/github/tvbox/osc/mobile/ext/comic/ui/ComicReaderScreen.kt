@@ -81,6 +81,7 @@ import com.github.tvbox.osc.mobile.ext.comic.data.ComicSource
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicStore
 import com.github.tvbox.osc.mobile.reading.data.DownloadCenter
 import com.github.tvbox.osc.mobile.reading.data.DownloadKind
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.mobile.reading.ui.DownloadCenterScreen
 import com.github.tvbox.osc.mobile.reading.ui.ReadingTocDrawer
 import com.github.tvbox.osc.mobile.reading.ui.TocEntry
@@ -162,6 +163,7 @@ internal fun ComicReaderScreen(
         if (local != null) {
             pages = local
             loading = false
+            if (local.isNotEmpty()) ReadingPushes.bridge?.opened(src.key, detail.item.id, current.id, 0)
             return@LaunchedEffect
         }
         val cached = ComicRepository.cachedPages(src, current.id)
@@ -175,7 +177,11 @@ internal fun ComicReaderScreen(
         runCatching { ComicRepository.chapterPages(src, current.id) }
             .onSuccess { list ->
                 pages = list
-                if (list.isEmpty()) error = "这一话没有返回图片"
+                if (list.isEmpty()) {
+                    error = "这一话没有返回图片"
+                } else {
+                    ReadingPushes.bridge?.opened(src.key, detail.item.id, current.id, 0)
+                }
             }
             .onFailure { error = it.message?.takeIf(String::isNotBlank) ?: "图片列表加载失败" }
         loading = false
@@ -209,6 +215,11 @@ internal fun ComicReaderScreen(
         val current = detail.chapters.getOrNull(chapterIndex)
         if (current != null) {
             ComicStore.saveProgress(detail.item, current.id, current.name, chapterIndex, page)
+            val permille = if (pages.isEmpty()) 0 else ((page + 1) * 1000 / pages.size).coerceIn(0, 1000)
+            ReadingPushes.bridge?.progress(
+                source?.key ?: detail.item.sourceKey,
+                detail.item.id, current.id, permille, false,
+            )
         }
     }
 
@@ -228,6 +239,13 @@ internal fun ComicReaderScreen(
         if (now - autoAt < 1200) return
         autoAt = now
         if (chapterIndex < chapterCount - 1) {
+            val current = detail.chapters.getOrNull(chapterIndex)
+            if (current != null) {
+                ReadingPushes.bridge?.progress(
+                    source?.key ?: detail.item.sourceKey,
+                    detail.item.id, current.id, 1000, true,
+                )
+            }
             goChapter(1)
         } else {
             android.widget.Toast.makeText(context, "已经是最新一话，没有更新内容", android.widget.Toast.LENGTH_SHORT).show()

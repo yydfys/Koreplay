@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.mobile.reading.data.site
 
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.mobile.reading.data.ReadingChapter
 import com.github.tvbox.osc.mobile.reading.data.ReadingClass
 import com.github.tvbox.osc.mobile.reading.data.ReadingDetail
@@ -120,8 +121,13 @@ object DrpyReadingSite {
     private fun request(source: ReadingSource, query: String): JSONObject =
         JSONObject(ReadingFilters.decodePayload(requestRaw(source, query)))
 
-    private fun requestRaw(source: ReadingSource, query: String): String =
-        ReadingHttp.get(apiUrl(source.api, query), header(source), 25000)
+    private fun requestRaw(source: ReadingSource, query: String): String {
+        val bridge = ReadingPushes.bridge
+        if (bridge != null && bridge.handles(source.api)) {
+            return bridge.request(source.api, query)
+        }
+        return ReadingHttp.get(apiUrl(source.api, query), header(source), 25000)
+    }
 
     private fun header(source: ReadingSource): Map<String, String> {
         val headers = LinkedHashMap<String, String>()

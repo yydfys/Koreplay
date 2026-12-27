@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.mobile.reading.data.site
 
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.api.ApiConfig
 import com.github.tvbox.osc.mobile.reading.data.ReadingSource
 import com.github.tvbox.osc.util.HawkConfig
@@ -9,7 +10,7 @@ object ReadingSites {
     fun all(kind: SpecialKind): List<ReadingSource> {
         val configUrl = Hawk.get(HawkConfig.API_URL, "")
         val sites = kind.selected(ApiConfig.get().sourceBeanList, SpecialSources.manual(kind))
-        return sites.asSequence()
+        val configured = sites.asSequence()
             .mapNotNull { bean ->
                 val name = bean.name.ifBlank { bean.key }
                 val api = normalize(bean.api, configUrl)
@@ -21,6 +22,8 @@ object ReadingSites {
             }
             .distinctBy { it.api }
             .toList()
+        val pushed = ReadingPushes.bridge?.sources(kind.name.lowercase()).orEmpty()
+        return (configured + pushed.map { ReadingSource(it.key, it.name, it.api) }).distinctBy { it.key }
     }
 
     private fun normalize(raw: String, configUrl: String): String {

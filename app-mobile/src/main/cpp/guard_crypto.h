@@ -3,13 +3,13 @@
 
 #include <string.h>
 
-// Minimal RSA-2048 PKCS#1 v1.5 verification. Only verification is needed here: the issuing
+// Minimal RSA PKCS#1 v1.5 verification (up to RSA-4096). Only verification is needed here: the issuing
 // private key never leaves the release machine, so a plugin cannot be re-signed by anyone else.
 namespace kp_guard {
 
 namespace rsa {
 
-const int kMaxLimbs = 64;
+const int kMaxLimbs = 128; // 128 * 32 = 4096-bit modulus
 
 inline int compare(const unsigned int *left, const unsigned int *right, int limbs) {
     for (int i = limbs - 1; i >= 0; --i) {

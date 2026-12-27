@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.mobile.reading.data.site
 
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.bean.SourceBean
 import com.github.tvbox.osc.mobile.data.shortdrama.ShortDramaRepository
 import com.github.tvbox.osc.mobile.node.NodeJsApiStore
@@ -75,7 +76,8 @@ object SpecialSources {
 
     fun hasSource(tabKey: String, catalog: Map<SpecialKind, List<SourceBean>>): Boolean {
         val kind = SpecialKind.entries.firstOrNull { it.tabKey == tabKey } ?: return true
-        return !catalog[kind].isNullOrEmpty()
+        if (!catalog[kind].isNullOrEmpty()) return true
+        return !ReadingPushes.bridge?.sources(kind.name.lowercase()).isNullOrEmpty()
     }
 
     fun catalog(sites: List<SourceBean>): Map<SpecialKind, List<SourceBean>> {

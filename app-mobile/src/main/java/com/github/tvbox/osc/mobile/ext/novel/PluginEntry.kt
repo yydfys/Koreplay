@@ -1,16 +1,30 @@
 package com.github.tvbox.osc.mobile.ext.novel
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.rounded.MenuBook
 import com.github.tvbox.osc.mobile.ext.novel.data.NovelRepository
 import com.github.tvbox.osc.mobile.ext.novel.data.NovelStore
+import com.github.tvbox.osc.mobile.ext.novel.ui.NovelReaderScreen
 import com.github.tvbox.osc.mobile.ext.novel.ui.NovelTabScreen
 import com.github.tvbox.osc.mobile.extension.DownloadWorker
 import com.github.tvbox.osc.mobile.extension.ExtensionRegistry
 import com.github.tvbox.osc.mobile.extension.MobileExtension
 import com.github.tvbox.osc.mobile.extension.NavTab
+import com.github.tvbox.osc.mobile.extension.PushedSource
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.mobile.reading.data.ReadingDownload
+import com.github.tvbox.osc.mobile.reading.data.ReadingSource
+import com.github.tvbox.osc.mobile.reading.data.site.DrpyReadingSite
 
 /**
  * 小说扩展入口。类名固定为 `com.github.tvbox.osc.mobile.ext.<插件 id>.PluginEntry`，无参构造。
@@ -32,6 +46,21 @@ class PluginEntry : MobileExtension {
                 NovelTabScreen(bottomPadding = bottomPadding)
             }.apply { hideNavigation = { NovelFullscreen.active } },
         )
+        registry.registerReader("novel") { pushed, itemId, chapterId, offset, onBack ->
+            val source = ReadingSource(pushed.key, pushed.name, pushed.api, ext = pushed.ext)
+            val detail = remember(source.key, itemId) {
+                runCatching { DrpyReadingSite.detail(source, itemId) }.getOrNull()
+            }
+            if (detail == null || detail.chapters.isEmpty()) {
+                BackHandler(onBack = onBack)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("这本书没有可阅读的章节", color = MaterialTheme.colorScheme.onSurface)
+                }
+            } else {
+                val index = detail.chapters.indexOfFirst { it.id == chapterId }.takeIf { it >= 0 } ?: 0
+                NovelReaderScreen(source, detail, index, offset, onBack)
+            }
+        }
         // 下载中心下小说：本体按 kind 分派到这里，本模块自己取正文并落盘
         registry.downloadWorker(
             DownloadWorker("novel") { context, sourceKey, bookName, chapterName, chapterId ->

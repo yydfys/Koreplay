@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.mobile.ext.comic.data.site
 
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicChapter
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicClass
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicDetail
@@ -128,6 +129,10 @@ object TvBoxApiSite {
     }
 
     private fun request(source: ComicSource, query: String): JSONObject {
+        val bridge = ReadingPushes.bridge
+        if (bridge != null && bridge.handles(source.api)) {
+            return JSONObject(bridge.request(source.api, query))
+        }
         val url = apiUrl(source.api, query)
         return JSONObject(ReadingFilters.decodePayload(ComicHttp.get(url, header(source), 25000)))
     }

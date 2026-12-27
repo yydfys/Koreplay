@@ -98,6 +98,7 @@ import com.github.tvbox.osc.mobile.reading.ui.DownloadCenterScreen
 import com.github.tvbox.osc.mobile.reading.ui.ReadingTocDrawer
 import com.github.tvbox.osc.mobile.reading.ui.TocEntry
 import com.github.tvbox.osc.mobile.reading.data.ReadingSource
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.mobile.reading.data.ReadingDownload
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -267,7 +268,11 @@ internal fun NovelReaderScreen(
         }
             .onSuccess {
                 content = it
-                if (it.text.isBlank()) error = "这一章没有取到正文"
+                if (it.text.isBlank()) {
+                    error = "这一章没有取到正文"
+                } else {
+                    ReadingPushes.bridge?.opened(src.key, detail.item.id, current.id, 0)
+                }
             }
             .onFailure { error = it.message?.takeIf(String::isNotBlank) ?: "正文加载失败" }
         loading = false
@@ -315,6 +320,12 @@ internal fun NovelReaderScreen(
                 val now = System.currentTimeMillis()
                 if (now - autoAt < 1500) return@collect
                 autoAt = now
+                chapters.getOrNull(chapterIndex)?.let { done ->
+                    ReadingPushes.bridge?.progress(
+                        source?.key ?: detail.item.sourceKey,
+                        detail.item.id, done.id, 1000, true,
+                    )
+                }
                 if (chapterIndex < chapters.size - 1) {
                     pendingOffset = 0
                     restartAtTop = true
@@ -336,6 +347,10 @@ internal fun NovelReaderScreen(
                 val current = chapters.getOrNull(chapterIndex) ?: return@collectLatest
                 val offset = if (max > 0) (value * 1000L / max).toInt() else 0
                 NovelStore.saveProgress(detail.item, current.id, current.name, chapterIndex, offset)
+                ReadingPushes.bridge?.progress(
+                    source?.key ?: detail.item.sourceKey,
+                    detail.item.id, current.id, offset, false,
+                )
             }
     }
 
@@ -351,6 +366,12 @@ internal fun NovelReaderScreen(
     }
     LaunchedEffect(ttsAdvance) {
         if (ttsAdvance == 0) return@LaunchedEffect
+        chapters.getOrNull(chapterIndex)?.let { done ->
+            ReadingPushes.bridge?.progress(
+                source?.key ?: detail.item.sourceKey,
+                detail.item.id, done.id, 1000, true,
+            )
+        }
         if (chapterIndex < chapters.size - 1) {
             pendingOffset = 0
             restartAtTop = true
