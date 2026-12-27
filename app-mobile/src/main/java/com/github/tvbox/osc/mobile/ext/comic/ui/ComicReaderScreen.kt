@@ -1,75 +1,54 @@
 package com.github.tvbox.osc.mobile.ext.comic.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.outlined.Toc
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.automirrored.outlined.Toc
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
@@ -79,13 +58,19 @@ import com.github.tvbox.osc.mobile.ext.comic.data.ComicReaderMode
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicRepository
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicSource
 import com.github.tvbox.osc.mobile.ext.comic.data.ComicStore
+import com.github.tvbox.osc.mobile.extension.ReadingPushes
 import com.github.tvbox.osc.mobile.reading.data.DownloadCenter
 import com.github.tvbox.osc.mobile.reading.data.DownloadKind
-import com.github.tvbox.osc.mobile.extension.ReadingPushes
+import com.github.tvbox.osc.mobile.reading.data.ReadingDownload
 import com.github.tvbox.osc.mobile.reading.ui.DownloadCenterScreen
+import com.github.tvbox.osc.mobile.reading.ui.ReaderAction
+import com.github.tvbox.osc.mobile.reading.ui.ReaderChoice
+import com.github.tvbox.osc.mobile.reading.ui.ReaderControls
+import com.github.tvbox.osc.mobile.reading.ui.ReaderSheet
+import com.github.tvbox.osc.mobile.reading.ui.ReaderTheme
 import com.github.tvbox.osc.mobile.reading.ui.ReadingTocDrawer
 import com.github.tvbox.osc.mobile.reading.ui.TocEntry
-import com.github.tvbox.osc.mobile.reading.data.ReadingDownload
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -99,7 +84,7 @@ import kotlinx.coroutines.withContext
  * 2. 按设置预加载当前页之后的图片；
  * 3. 顺手预热下一话的图片列表，点「下一话」不用再等一次接口。
  *
- * 顶栏有「目录」和设置入口（阅读模式、预加载页数），底部是上一话 / 下一话。
+ * 底部提供跳页、上下话、目录、模式切换、预加载设置与下载管理。
  */
 @Composable
 internal fun ComicReaderScreen(
@@ -111,27 +96,26 @@ internal fun ComicReaderScreen(
 ) {
     val context = LocalContext.current
     val chapterCount = detail.chapters.size
-    var chapterIndex by remember(detail.item.id) {
+    var chapterIndex by rememberSaveable(detail.item.id) {
         mutableIntStateOf(initialChapterIndex.coerceIn(0, (chapterCount - 1).coerceAtLeast(0)))
     }
-    var pendingPage by remember(detail.item.id) { mutableIntStateOf(initialPage.coerceAtLeast(0)) }
-    var pages by remember(detail.item.id) { mutableStateOf<List<String>>(emptyList()) }
-    var loading by remember(detail.item.id) { mutableStateOf(true) }
+    var jump by remember { mutableIntStateOf(0) }
+    var pages by remember(detail.item.id, chapterIndex) { mutableStateOf<List<String>>(emptyList()) }
+    var loading by remember(detail.item.id, chapterIndex) { mutableStateOf(true) }
     var error by remember(detail.item.id) { mutableStateOf<String?>(null) }
     var reload by remember(detail.item.id) { mutableIntStateOf(0) }
     var mode by remember { mutableStateOf(ComicStore.readerMode()) }
     var preload by remember { mutableIntStateOf(ComicStore.preloadCount()) }
-    var chrome by remember { mutableStateOf(true) }
+    var chrome by rememberSaveable { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var tocOpen by remember { mutableStateOf(false) }
     var settingOpen by remember { mutableStateOf(false) }
-    var shownPage by remember(detail.item.id) { mutableIntStateOf(initialPage.coerceAtLeast(0)) }
+    var shownPage by rememberSaveable(detail.item.id) { mutableIntStateOf(initialPage.coerceAtLeast(0)) }
     var onShelf by remember(detail.item.id) {
         mutableStateOf(ComicStore.onShelf(detail.item.sourceKey, detail.item.id))
     }
     var manageOpen by remember { mutableStateOf(false) }
     var autoAt by remember(detail.item.id) { mutableLongStateOf(0L) }
-    val scope = rememberCoroutineScope()
 
     val chapter = detail.chapters.getOrNull(chapterIndex)
 
@@ -227,7 +211,6 @@ internal fun ComicReaderScreen(
         val next = chapterIndex + delta
         if (next in detail.chapters.indices) {
             chapterIndex = next
-            pendingPage = 0
             shownPage = 0
             zoomed = false
         }
@@ -272,267 +255,105 @@ internal fun ComicReaderScreen(
         android.widget.Toast.makeText(context, "本话已加入下载队列，在「下载」里看进度", android.widget.Toast.LENGTH_SHORT).show()
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .pointerInput(Unit) { detectTapGestures { chrome = !chrome } },
-    ) {
-        when {
-            loading -> ComicLoading("加载图片…")
-            error != null -> ComicError(error!!, onRetry = { reload += 1 })
-            pages.isEmpty() -> ComicEmpty("这一话没有图片")
-            mode == ComicReaderMode.Webtoon -> WebtoonReader(
-                pages = pages,
-                targetPage = pendingPage,
-                onPage = saveProgress,
-                hasNext = chapterIndex < chapterCount - 1,
-                onReachEnd = { autoNext() },
-                onUserScroll = { chrome = false },
-            )
-            else -> PagedReader(
-                pages = pages,
-                targetPage = pendingPage,
-                onPage = saveProgress,
-                onZoom = { zoomed = it },
-                userScrollEnabled = !zoomed,
-                hasNext = chapterIndex < chapterCount - 1,
-                onReachEnd = { autoNext() },
-                onUserScroll = { chrome = false },
-            )
-        }
-
-
-        if (chrome) {
-            Column(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xCC000000), Color(0x00000000))))
-                    .statusBarsPadding()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color.White)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = detail.item.name,
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = buildString {
-                                append(chapter?.name.orEmpty())
-                                if (pages.isNotEmpty()) append(" · ").append("${pages.size} 页")
-                            },
-                            color = Color(0xCCFFFFFF),
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    IconButton(onClick = {
-                        onShelf = ComicStore.toggleShelf(detail.item)
-                        android.widget.Toast.makeText(
-                            context,
-                            if (onShelf) "已加入书架" else "已移出书架",
-                            android.widget.Toast.LENGTH_SHORT,
-                        ).show()
-                    }) {
-                        Icon(
-                            imageVector = if (onShelf) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                            contentDescription = if (onShelf) "移出书架" else "加入书架",
-                            tint = if (onShelf) MaterialTheme.colorScheme.primary else Color.White,
-                        )
-                    }
-                    IconButton(onClick = { downloadChapter() }) {
-                        Icon(Icons.Outlined.Download, contentDescription = "下载本话", tint = Color.White)
-                    }
-                }
-            }
-
-            Row(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xCC000000))))
-                    .navigationBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                ChapterButton("上一话", enabled = chapterIndex > 0) { goChapter(-1) }
-                Text(
-                    text = buildString {
-                        append("${chapterIndex + 1}/$chapterCount 话")
-                        if (pages.isNotEmpty()) {
-                            append("  ·  ")
-                            append((shownPage + 1).coerceIn(1, pages.size))
-                            append("/")
-                            append(pages.size)
-                            append(" 页")
-                        }
-                    },
-                    color = Color(0xCCFFFFFF),
-                    fontSize = 12.sp,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ComicTool(Icons.Outlined.Toc, "目录") { tocOpen = true }
-                    ComicTool(Icons.Outlined.Tune, "设置") { settingOpen = true }
-                    ComicTool(Icons.Outlined.Download, "下载") { manageOpen = true }
-                }
-            }
-        }
+    fun changeMode(selected: ComicReaderMode) {
+        mode = selected
+        ComicStore.setReaderMode(selected)
+        zoomed = false
     }
-
-    if (tocOpen) {
-        ReadingTocDrawer(
-            title = "目录",
-            entries = detail.chapters.mapIndexed { index, chapter -> TocEntry(chapter.name, index.toString()) },
-            activeIndex = chapterIndex,
-            bottomPadding = 12.dp,
-            onDismiss = { tocOpen = false },
-            onPick = { index ->
-                tocOpen = false
-                if (index != chapterIndex) {
-                    chapterIndex = index
-                    shownPage = 0
-                    pendingPage = 0
+    val webtoon = mode == ComicReaderMode.Webtoon
+    val accent = Color(0xFFFFBD81)
+    ReaderTheme(Color(0xFF101115), Color(0xFFF4F4F6), accent) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF090A0D))
+            .pointerInput(Unit) { detectTapGestures { chrome = !chrome } }) {
+            val next = chapterIndex < chapterCount - 1
+            key(chapterIndex, mode, jump) {
+                when {
+                    loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+                    }
+                    error != null -> ComicError(error.orEmpty(), Modifier.align(Alignment.Center), onRetry = { reload++ })
+                    pages.isEmpty() -> ComicEmpty("这一话没有图片", Modifier.align(Alignment.Center))
+                    webtoon -> WebtoonReader(
+                        pages, shownPage, saveProgress, next, ::autoNext,
+                        onUserScroll = { chrome = false }, onTap = { chrome = !chrome },
+                    )
+                    else -> PagedReader(
+                        pages, shownPage, saveProgress, onZoom = { zoomed = it },
+                        userScrollEnabled = !zoomed, hasNext = next, onReachEnd = ::autoNext,
+                        onUserScroll = { chrome = false }, onTap = { chrome = !chrome },
+                    )
+                }
+            }
+            if (!chrome && !zoomed && pages.isNotEmpty()) {
+                Text("${shownPage + 1} / ${pages.size}", color = Color.White, fontSize = 11.sp, lineHeight = 16.sp,
+                    modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(12.dp)
+                        .background(Color.Black.copy(alpha = .58f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+            ReaderControls(
+                visible = chrome && !manageOpen, title = detail.item.name, subtitle = chapter?.name.orEmpty(),
+                chapterIndex = chapterIndex, chapterCount = chapterCount, unit = "话", onShelf = onShelf,
+                onBack = onBack, onBookmark = {
+                    onShelf = ComicStore.toggleShelf(detail.item)
+                    android.widget.Toast.makeText(context, if (onShelf) "已加入书架" else "已移出书架",
+                        android.widget.Toast.LENGTH_SHORT).show()
+                },
+                onDownload = ::downloadChapter, onChapter = ::goChapter,
+                progress = { shownPage.toFloat() / pages.lastIndex.coerceAtLeast(1) }, canSeek = pages.size > 1,
+                progressText = { if (pages.isEmpty()) "—" else "${(it * pages.lastIndex).roundToInt() + 1} / ${pages.size}" },
+                onSeek = {
+                    shownPage = (it * pages.lastIndex).roundToInt()
                     zoomed = false
+                    jump++
+                },
+            ) {
+                ReaderAction(Icons.AutoMirrored.Outlined.Toc, "目录") { tocOpen = true }
+                ReaderAction(if (webtoon) Icons.Outlined.ViewCarousel else Icons.Outlined.ViewDay,
+                    if (webtoon) "切换页漫" else "切换条漫") {
+                    changeMode(if (webtoon) ComicReaderMode.Paged else ComicReaderMode.Webtoon)
                 }
-            },
-        )
+                ReaderAction(Icons.Outlined.Tune, "设置") { settingOpen = true }
+                ReaderAction(Icons.Outlined.FolderOpen, "下载管理") { manageOpen = true }
+            }
+        }
+        if (tocOpen) {
+            ReadingTocDrawer(
+                title = "目录",
+                entries = detail.chapters.mapIndexed { index, chapter -> TocEntry(chapter.name, index.toString()) },
+                activeIndex = chapterIndex,
+                bottomPadding = 12.dp,
+                onDismiss = { tocOpen = false },
+                onPick = { index ->
+                    tocOpen = false
+                    if (index != chapterIndex) goChapter(index - chapterIndex)
+                },
+            )
+        }
+        if (settingOpen) {
+            ReaderSheet("阅读设置", { settingOpen = false }) {
+                Text("翻页方式", fontSize = 15.sp)
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ReaderChoice("条漫 · 上下滑", webtoon) { changeMode(ComicReaderMode.Webtoon) }
+                    ReaderChoice("页漫 · 左右翻", !webtoon) { changeMode(ComicReaderMode.Paged) }
+                }
+                Text("预加载页数", fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ComicStore.PRELOAD_OPTIONS.forEach { value ->
+                        ReaderChoice(if (value == 0) "关闭" else "$value", preload == value) {
+                            preload = value
+                            ComicStore.setPreloadCount(value)
+                        }
+                    }
+                }
+                Text("双击放大或还原，双指捏合调整大小。", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+        }
     }
-
-    if (settingOpen) {
-        ComicSettingDialog(
-            mode = mode,
-            preload = preload,
-            onMode = {
-                pendingPage = shownPage
-                mode = it
-                ComicStore.setReaderMode(it)
-                zoomed = false
-            },
-            onPreload = {
-                preload = it
-                ComicStore.setPreloadCount(it)
-            },
-            onDismiss = { settingOpen = false },
-        )
-    }
-
     if (manageOpen) {
+        BackHandler { manageOpen = false }
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             DownloadCenterScreen(bottomPadding = 12.dp, onBack = { manageOpen = false })
         }
-    }
-}
-
-@Composable
-private fun ChapterButton(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color(0x33FFFFFF))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-    ) {
-        Text(
-            text = text,
-            color = if (enabled) Color.White else Color(0x55FFFFFF),
-            fontSize = 12.sp,
-        )
-    }
-}
-
-/** 底栏小图标按钮（目录 / 设置） */
-@Composable
-private fun ComicTool(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = label, tint = Color(0xE6FFFFFF), modifier = Modifier.size(20.dp))
-        Text(label, color = Color(0xB3FFFFFF), fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
-    }
-}
-
-/** 阅读设置：阅读模式 + 图片预加载页数 */
-@Composable
-private fun ComicSettingDialog(
-    mode: ComicReaderMode,
-    preload: Int,
-    onMode: (ComicReaderMode) -> Unit,
-    onPreload: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(0.94f),
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text("阅读设置", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-
-                Text(
-                    text = "阅读模式",
-                    modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionPill("条漫（上下滑）", mode == ComicReaderMode.Webtoon) {
-                        onMode(ComicReaderMode.Webtoon)
-                    }
-                    OptionPill("页漫（左右翻）", mode == ComicReaderMode.Paged) {
-                        onMode(ComicReaderMode.Paged)
-                    }
-                }
-
-                Text(
-                    text = "预加载页数（越多越费流量）",
-                    modifier = Modifier.padding(top = 16.dp, bottom = 6.dp),
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ComicStore.PRELOAD_OPTIONS.forEach { value ->
-                        OptionPill(if (value == 0) "关闭" else "$value", preload == value) { onPreload(value) }
-                    }
-                }
-
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("完成") }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OptionPill(text: String, active: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (active) scheme.primary else scheme.surfaceVariant.copy(alpha = 0.45f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-    ) {
-        Text(
-            text = text,
-            color = if (active) scheme.onPrimary else scheme.onSurfaceVariant,
-            fontSize = 12.sp,
-            maxLines = 1,
-        )
     }
 }
 
@@ -545,59 +366,56 @@ private fun WebtoonReader(
     hasNext: Boolean,
     onReachEnd: () -> Unit,
     onUserScroll: () -> Unit,
+    onTap: () -> Unit,
 ) {
-    val listState = rememberLazyListState()
-    // 手一滑就把顶栏/底栏收起来（沉浸看漫画，和番茄/快看一致）
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress }.distinctUntilChanged().collect { moving ->
-            if (moving) onUserScroll()
-        }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetPage.coerceIn(pages.indices))
+    val dragged by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(pages) {
+        snapshotFlow { listState.firstVisibleItemIndex.coerceAtMost(pages.lastIndex) }
+            .distinctUntilChanged().collect { page -> onPage(page) }
     }
     LaunchedEffect(pages) {
-        if (pages.isNotEmpty()) {
-            listState.scrollToItem(targetPage.coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
-        }
+        var manual = false
+        snapshotFlow { Triple(dragged, listState.isScrollInProgress, listState.canScrollForward) }
+            .collect { (drag, moving, canForward) ->
+                if (drag) {
+                    manual = true
+                    onUserScroll()
+                }
+                if (manual && !canForward && listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index == pages.size) {
+                    manual = false
+                    onReachEnd()
+                }
+                if (!moving && !drag) manual = false
+            }
     }
-    LaunchedEffect(pages) {
-        if (pages.isEmpty()) return@LaunchedEffect
-        snapshotFlow { listState.firstVisibleItemIndex }.distinctUntilChanged().collect { page -> onPage(page) }
-    }
-    // 用户真的滑到底（不能再往下滚）才续下一话：图片还没解码时列表高度是 0，
-    // 那种「一进来就已经到底」不算，否则会连环跳章
-    LaunchedEffect(pages) {
-        if (pages.isEmpty()) return@LaunchedEffect
-        var userScrolled = false
-        snapshotFlow {
-            Triple(listState.isScrollInProgress, listState.canScrollForward, listState.firstVisibleItemIndex)
-        }.collect { (progressing, canForward, index) ->
-            if (progressing) userScrolled = true
-            if (userScrolled && !canForward && index >= pages.size - 1) onReachEnd()
-        }
-    }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-        itemsIndexed(pages, key = { index, url -> "$index-$url" }) { _, url ->
-            ZoomableImage(
-                url = url,
-                modifier = Modifier.fillMaxWidth(),
-                imageModifier = Modifier.fillMaxWidth(),
-                contentScale = ContentScale.FillWidth,
-            )
-        }
-        item(key = "chapter_end") {
-            ChapterEndFooter(hasNext = hasNext)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        LazyColumn(state = listState, modifier = Modifier.widthIn(max = 760.dp).fillMaxSize()) {
+            itemsIndexed(pages, key = { index, url -> "$index-$url" }) { _, url ->
+                ZoomableImage(
+                    url = url,
+                    onTap = onTap,
+                    modifier = Modifier.fillMaxWidth(),
+                    imageModifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.FillWidth,
+                )
+            }
+            item(key = "chapter_end") {
+                ChapterEndFooter(hasNext = hasNext, onNext = onReachEnd)
+            }
         }
     }
 }
 
 /** 本话末尾提示条（条漫用） */
 @Composable
-private fun ChapterEndFooter(hasNext: Boolean) {
+private fun ChapterEndFooter(hasNext: Boolean, onNext: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        Modifier.fillMaxWidth().clickable(enabled = hasNext, onClick = onNext).padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = if (hasNext) "正在进入下一话…" else "已经是最新一话，没有更新内容",
+            text = if (hasNext) "继续阅读下一话" else "已经是最新一话，没有更新内容",
             color = Color(0x99FFFFFF),
             fontSize = 12.sp,
         )
@@ -615,23 +433,18 @@ private fun PagedReader(
     hasNext: Boolean,
     onReachEnd: () -> Unit,
     onUserScroll: () -> Unit,
+    onTap: () -> Unit,
 ) {
     // 末尾多一页「本话结束」，翻过去就等于滑到底
-    val pageCount = pages.size + 1
-    val pagerState = rememberPagerState(pageCount = { pageCount })
+    val pageCount = pages.size + if (hasNext) 1 else 0
+    val pagerState = rememberPagerState(initialPage = targetPage.coerceIn(pages.indices), pageCount = { pageCount })
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.isScrollInProgress }.distinctUntilChanged().collect { moving ->
             if (moving) onUserScroll()
         }
     }
     LaunchedEffect(pages) {
-        if (pages.isNotEmpty()) {
-            pagerState.scrollToPage(targetPage.coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
-        }
-    }
-    LaunchedEffect(pages) {
-        if (pages.isEmpty()) return@LaunchedEffect
-        snapshotFlow { pagerState.currentPage }.distinctUntilChanged().collect { page ->
+        snapshotFlow { pagerState.settledPage }.distinctUntilChanged().collect { page ->
             if (page < pages.size) onPage(page) else onReachEnd()
         }
     }
@@ -644,6 +457,7 @@ private fun PagedReader(
         if (index < pages.size) {
             ZoomableImage(
                 url = pages[index],
+                onTap = onTap,
                 modifier = Modifier.fillMaxSize(),
                 imageModifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
@@ -668,6 +482,7 @@ private fun PagedReader(
 @Composable
 private fun ZoomableImage(
     url: String,
+    onTap: () -> Unit,
     modifier: Modifier = Modifier,
     imageModifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.FillWidth,
@@ -681,33 +496,36 @@ private fun ZoomableImage(
     var loaded by remember(url, attempt) { mutableStateOf(false) }
     var failed by remember(url, attempt) { mutableStateOf(false) }
 
+    fun transform(focus: Offset, pan: Offset, next: Float, width: Int, height: Int) {
+        val center = Offset(width * .5f, height * .5f)
+        val position = (offset - focus + center) * (next / scale) + focus - center + pan
+        val limit = center * (next - 1f)
+        offset = Offset(position.x.coerceIn(-limit.x, limit.x), position.y.coerceIn(-limit.y, limit.y))
+        scale = next
+        onZoomChanged(next > 1.001f)
+    }
     Box(
-        modifier
-            .clipToBounds()
+        modifier.clipToBounds()
+            .pointerInput(url) {
+                detectTapGestures(onTap = { onTap() }, onDoubleTap = { focus ->
+                    transform(focus, Offset.Zero, if (scale > 1.001f) 1f else 2.25f, size.width, size.height)
+                })
+            }
             .pointerInput(url) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.changes.none { it.pressed }) break
-                        if (event.changes.size >= 2) {
+                        val pan = event.calculatePan()
+                        if (event.changes.size >= 2 || (scale > 1.001f && pan.getDistance() > 0f)) {
+                            val focus = event.calculateCentroid(useCurrent = false)
                             val next = (scale * event.calculateZoom()).coerceIn(1f, 5f)
-                            scale = next
-                            offset = if (next > 1.001f) offset + event.calculatePan() else Offset.Zero
-                            onZoomChanged(next > 1.001f)
-                            event.changes.forEach { it.consume() }
-                        } else if (scale > 1.001f) {
-                            offset += event.calculatePan()
+                            if (focus.x.isFinite() && focus.y.isFinite()) transform(focus, pan, next, size.width, size.height)
                             event.changes.forEach { it.consume() }
                         }
                     }
                 }
-            }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = offset.x
-                translationY = offset.y
             },
     ) {
         // 未解码时保留占位高度，避免列表把未加载的整话测量成零高度。
@@ -717,14 +535,19 @@ private fun ZoomableImage(
                     .clickable(enabled = failed) { attempt++ },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (failed) "图片加载失败，点击重试" else "加载中…", color = Color.Gray)
+                Text(if (failed) "加载失败，轻点重试" else "正在加载画页…", color = Color.Gray)
             }
         }
         androidx.compose.runtime.key(url, attempt) {
             AsyncImage(
                 model = ImageRequest.Builder(context).data(url).size(widthPx).build(),
                 contentDescription = null,
-                modifier = imageModifier,
+                modifier = imageModifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                },
                 contentScale = contentScale,
                 onSuccess = { loaded = true },
                 onError = { failed = true },

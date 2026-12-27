@@ -341,8 +341,11 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
 
     private var request: PlayRequest? = null
     private var resumePosition = 0L
-    private data class LyricLine(val at: Long, val text: String)
-    private var lyricLines: List<LyricLine> = emptyList()
+    internal data class LyricLine(val at: Long, val text: String)
+    internal var lyricLines by mutableStateOf<List<LyricLine>>(emptyList())
+        private set
+    internal var lyricIndex by mutableIntStateOf(-1)
+        private set
 
     /**
      * Re-entering the same detail page must not restart a still-active stream.
@@ -608,6 +611,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         mediaPoster = request.poster.trim()
         singer = request.singer.trim()
         lyricLines = parseLrc(request.lrc)
+        lyricIndex = -1
         currentLyric = ""
         nextLyric = lyricLines.firstOrNull()?.text.orEmpty()
         audioModeOverridden = false
@@ -1645,6 +1649,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         mediaPoster = adopted.poster.trim()
         singer = adopted.singer.trim()
         lyricLines = parseLrc(adopted.lrc)
+        lyricIndex = -1
         currentLyric = ""
         nextLyric = lyricLines.firstOrNull()?.text.orEmpty()
         lastPreloadHitSummary = adopted.preloadHitSummary
@@ -2260,6 +2265,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
             return
         }
         val currentIndex = lyricLines.indexOfLast { it.at <= at }
+        lyricIndex = currentIndex
         val line = lyricLines.getOrNull(currentIndex)?.text.orEmpty()
         val upcoming = lyricLines.getOrNull(currentIndex + 1)?.text.orEmpty()
         if (line != currentLyric) currentLyric = line

@@ -70,10 +70,12 @@ object NovelTts {
     fun ensure(context: Context) {
         if (engine != null) return
         appContext = context.applicationContext
+        available = true
         val wanted = runCatching { NovelStore.ttsEngine() }.getOrDefault("")
         var created: TextToSpeech? = null
         val listener = TextToSpeech.OnInitListener { status ->
             if (status != TextToSpeech.SUCCESS) {
+                pending = null
                 available = false
                 active = false
                 speaking = false
@@ -81,6 +83,13 @@ object NovelTts {
             }
             val result = runCatching { created?.setLanguage(Locale.CHINA) }.getOrNull()
             available = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+            if (!available) {
+                pending = null
+                active = false
+                speaking = false
+                runCatching { created?.shutdown() }
+                return@OnInitListener
+            }
             runCatching { created?.setSpeechRate(speed) }
             runCatching { created?.setOnUtteranceProgressListener(listener) }
             engine = created
@@ -138,6 +147,7 @@ object NovelTts {
     /** 开始念一章；[startChunk] 用于从上次的位置接着念 */
     fun speak(context: Context, title: String, text: String, startChunk: Int = 0) {
         ensure(context)
+        if (!available) return
         if (engine == null) {
             pending = Pending(title, text, startChunk)
             active = true
@@ -223,6 +233,7 @@ object NovelTts {
     }
 
     fun stop() {
+        pending = null
         runCatching { engine?.stop() }
         chunks = emptyList()
         chunkIndex = 0
@@ -230,11 +241,11 @@ object NovelTts {
         active = false
         speaking = false
         paused = false
-        onChapterFinished = null
     }
 
     /** 退出阅读页时调：停念并解除整章回调（避免页面销毁后还被翻章） */
     fun detach() {
+        onChapterFinished = null
         stop()
     }
 

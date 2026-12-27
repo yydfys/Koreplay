@@ -294,7 +294,7 @@ class RfwThemeKitTest {
 
     /** 通透仅用于横屏；旋转时的临时回落不改变用户选择，横屏可以恢复它。 */
     @Test
-    fun embyTransparentSkinSupportsBothOrientations() {
+    fun embyTransparentSkinIsLandscapeOnly() {
         val compiled = RfwCompiledTheme.compile(RfwTheme(emby, emby, true, RfwFixtures.theme(emby)))!!
         val table = RfwSkins.of(compiled.runtime)!!
         val wide = RfwSkins.resolve(table, "transparent", landscape = true)
@@ -305,23 +305,14 @@ class RfwThemeKitTest {
         assertTrue("横屏切换器应当包含通透", wide.list.any { it["id"] == "transparent" })
 
         val portrait = RfwSkins.resolve(table, "transparent", landscape = false)
-        assertEquals("transparent", portrait.id)
-        assertEquals(wide.list.map { it["id"] }, portrait.list.map { it["id"] })
-        val home = RfwFixtures.data(RfwFixtures.state(), 400.0, 890.0, compiled = compiled, skinId = "transparent")["home"] as Map<*, *>
-        assertEquals("transparent", home["skinId"])
-    }
+        assertEquals("竖屏应当临时回落奶油", "cream", portrait.id)
+        assertTrue("竖屏切换器不应出现通透", portrait.list.none { it["id"] == "transparent" })
+        assertEquals("其他风格不受方向限制", wide.list.size - 1, portrait.list.size)
+        assertEquals("旋回横屏应当能恢复已保存的通透", "transparent", RfwSkins.resolve(table, "transparent", landscape = true).id)
+        assertEquals("未指定方向时供主题校验遍历全部风格", table.order.toSet(), RfwSkins.resolve(table, null).list.map { it["id"] }.toSet())
 
-    @Test
-    fun landscapeOnlySkinTemporarilyFallsBackInPortrait() {
-        val table = RfwSkins.Table(
-            listOf("default", "wide"),
-            mapOf("default" to emptyMap(), "wide" to mapOf("orientation" to "landscape")),
-        )
-        val portrait = RfwSkins.resolve(table, "wide", landscape = false)
-        assertEquals("default", portrait.id)
-        assertEquals(listOf("default"), portrait.list.map { it["id"] })
-        assertEquals("wide", RfwSkins.resolve(table, "wide", landscape = true).id)
-        assertEquals(table.order, RfwSkins.resolve(table, null).list.map { it["id"] })
+        val home = RfwFixtures.data(RfwFixtures.state(), 400.0, 890.0, compiled = compiled, skinId = "transparent")["home"] as Map<*, *>
+        assertEquals("Fixtures 必须与生产环境一样按视口过滤风格", "cream", home["skinId"])
     }
 
     /** 背景页与文案页一一对应，由共享轮播同步切换；预告仍可以在背景播放。 */

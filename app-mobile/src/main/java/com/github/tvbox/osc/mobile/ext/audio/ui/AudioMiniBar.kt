@@ -3,7 +3,6 @@ package com.github.tvbox.osc.mobile.ext.audio.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,11 +22,9 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -46,11 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.osc.mobile.ext.audio.data.AudioPlayback
 import com.github.tvbox.osc.mobile.ext.audio.data.AudioStore
-import com.github.tvbox.osc.mobile.ext.audio.AudioFullscreen
-import com.github.tvbox.osc.mobile.reading.ui.ReadingCover
 import com.github.tvbox.osc.mobile.reading.ui.ReadingFullscreen
 import com.github.tvbox.osc.mobile.reading.ui.readableName
-import kotlinx.coroutines.delay
+import com.github.tvbox.osc.mobile.ui.player.ListeningCover
 import kotlin.math.roundToInt
 
 /**
@@ -76,10 +72,10 @@ internal fun AudioFloatBar(navInset: Dp = 0.dp, hidden: Boolean = false, onOpen:
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val barWidth = 236.dp
+        val barWidth = minOf(294.dp, maxWidth - 8.dp)
         val barWidthPx = with(density) { barWidth.toPx() }
         val marginPx = with(density) { 8.dp.toPx() }
-        val topLimit = with(density) { 72.dp.toPx() }
+        val topLimit = with(density) { minOf(72.dp, (maxHeight - 72.dp).coerceAtLeast(0.dp)).toPx() }
         val maxW = with(density) { maxWidth.toPx() }
         val maxH = with(density) { maxHeight.toPx() }
         val barHeightPx = with(density) { 64.dp.toPx() }
@@ -101,16 +97,6 @@ internal fun AudioFloatBar(navInset: Dp = 0.dp, hidden: Boolean = false, onOpen:
             )
         }
         var dragging by remember { mutableStateOf(false) }
-        // 按钮默认显示，4 秒没动就收起来；点一下悬浮条再出来，再点一下进播放页
-        var buttonsVisible by remember { mutableStateOf(true) }
-        var idleKey by remember { mutableStateOf(0) }
-        LaunchedEffect(buttonsVisible, idleKey) {
-            if (buttonsVisible) {
-                delay(4000)
-                buttonsVisible = false
-            }
-        }
-
         Surface(
             modifier = Modifier
                 .width(barWidth)
@@ -142,74 +128,32 @@ internal fun AudioFloatBar(navInset: Dp = 0.dp, hidden: Boolean = false, onOpen:
                         },
                     )
                 }
-                .pointerInput(buttonsVisible) {
-                    detectTapGestures {
-                        if (buttonsVisible) onOpen() else {
-                            buttonsVisible = true
-                            idleKey += 1
-                        }
-                    }
-                },
+                .clickable(onClick = onOpen),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = 10.dp,
+            color = Color(0xFF222531),
+            shadowElevation = if (dragging) 14.dp else 7.dp,
         ) {
-            Column {
-                Box(
-                    Modifier.fillMaxWidth().height(2.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth(progress).fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.primary),
-                    )
+            Box(Modifier.fillMaxWidth().height(64.dp)) {
+                Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    ListeningCover(book.cover, Modifier.size(42.dp), 9.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(readableName(chapter?.name.orEmpty(), "第 ${AudioPlayback.chapterIndex + 1} 章"),
+                            color = Color.White, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(readableName(book.name, book.author), fontSize = 12.sp, lineHeight = 18.sp,
+                            color = Color.White.copy(.68f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = AudioPlayback::toggle) {
+                        Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            if (playing) "暂停" else "继续播放", tint = Color.White)
+                    }
+                    IconButton(onClick = AudioPlayback::stop) {
+                        Icon(Icons.Outlined.Close, "关闭播放", Modifier.size(19.dp), tint = Color.White.copy(.7f))
+                    }
                 }
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ReadingCover(book.cover, Modifier.size(38.dp), radius = 8.dp, title = book.name)
-                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        Text(
-                            text = readableName(book.name, "未知书名"),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = chapter?.let {
-                                readableName(it.name, "第 ${AudioPlayback.chapterIndex + 1} 章")
-                            }.orEmpty(),
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (buttonsVisible) {
-                        IconButton(
-                            onClick = {
-                                AudioPlayback.toggle()
-                                idleKey += 1
-                            },
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (playing) "暂停" else "继续播放",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        IconButton(onClick = { AudioPlayback.stop() }, modifier = Modifier.size(32.dp)) {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = "关闭播放",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(.14f))) {
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color(0xFFB8C9FF)))
                 }
             }
         }

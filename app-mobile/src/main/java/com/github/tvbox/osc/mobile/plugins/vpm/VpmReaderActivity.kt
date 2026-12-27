@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import com.github.tvbox.osc.mobile.extension.MobileExtensions
 import com.github.tvbox.osc.mobile.ui.theme.KoreplayTheme
 import com.github.tvbox.osc.mobile.ui.theme.ThemeState
+import com.github.tvbox.osc.mobile.ui.theme.SystemBarIconApplier
+import com.github.tvbox.osc.mobile.ui.theme.isDark
+import androidx.core.view.WindowCompat
 
 /** 由对应阅读扩展绘制 VPM 推送内容，保持正式包扩展边界和横竖屏重建。 */
 class VpmReaderActivity : ComponentActivity(), me.jessyan.autosize.internal.CancelAdapt {
@@ -28,8 +31,13 @@ class VpmReaderActivity : ComponentActivity(), me.jessyan.autosize.internal.Canc
         val kind = intent.getStringExtra(EXTRA_KIND).orEmpty()
         val chapter = intent.getStringExtra(EXTRA_CHAPTER).orEmpty()
         val position = intent.getIntExtra(EXTRA_POSITION, 0)
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
         setContent {
             val config by ThemeState.config.collectAsState()
+            SystemBarIconApplier(config.isDark()) { lightStatus, lightNavigation ->
+                bars.isAppearanceLightStatusBars = !lightStatus
+                bars.isAppearanceLightNavigationBars = !lightNavigation
+            }
             KoreplayTheme(config) {
                 val source = VpmReadingMedia.pushedSource(moduleId, kind)
                 val reader = MobileExtensions.registry.reader(kind)

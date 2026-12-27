@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,10 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,30 +77,40 @@ internal fun DownloadCenterScreen(
     }
     val running = tasks.any { it.status == DownloadCenter.RUNNING || it.status == DownloadCenter.QUEUED }
 
-    Column(Modifier.fillMaxSize()) {
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         ReadingTopBar(
             title = "下载管理",
             onBack = onBack,
-            subtitle = if (tasks.isEmpty()) "还没有下载任务" else "共 ${tasks.size} 条（任务 + 本机文件）",
+            subtitle = if (tasks.isEmpty()) "暂无任务" else "共 ${tasks.size} 项",
         ) {
-            TextButton(onClick = { if (running) DownloadCenter.pauseAll() else DownloadCenter.resumeAll() }) {
-                Text("全部暂停", fontSize = 12.sp)
+            IconButton(onClick = { DownloadCenter.rescanDisk() }) {
+                Icon(Icons.Outlined.Refresh, "刷新")
             }
-            TextButton(onClick = { DownloadCenter.rescanDisk() }) {
-                Text("刷新", fontSize = 12.sp)
-            }
-            TextButton(onClick = { DownloadCenter.clearFinished() }) {
-                Text("清空已结束", fontSize = 12.sp)
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, "更多操作") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (running) "全部暂停" else "全部继续") },
+                        onClick = {
+                            menu = false
+                            if (running) DownloadCenter.pauseAll() else DownloadCenter.resumeAll()
+                        },
+                    )
+                    DropdownMenuItem(text = { Text("清空已结束") }, onClick = {
+                        menu = false
+                        DownloadCenter.clearFinished()
+                    })
+                }
             }
         }
-
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+            Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ReadingChip("全部", filter.isBlank()) { filter = "" }
+            ReaderChoice("全部", filter.isBlank()) { filter = "" }
             DownloadKind.entries.forEach { kind ->
-                ReadingChip(kind.label, filter == kind.key) { filter = kind.key }
+                ReaderChoice(kind.label, filter == kind.key) { filter = kind.key }
             }
         }
 
@@ -112,7 +128,7 @@ internal fun DownloadCenterScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     end = 12.dp,
@@ -126,7 +142,6 @@ internal fun DownloadCenterScreen(
                         task = task,
                         onPause = { DownloadCenter.pause(task.id) },
                         onResume = { DownloadCenter.resume(task.id) },
-                        onCancel = { DownloadCenter.cancel(task.id) },
                         onDelete = { confirm = task },
                     )
                 }
@@ -164,12 +179,14 @@ internal fun DownloadCenterScreen(
     }
 }
 
+// 仅在列表里隐藏自动生成的目录后缀，确认删除时保留完整名称。
+private val StorageSuffix = Regex("-[0-9a-f]{8}-[0-9a-f]{3}$")
+
 @Composable
 private fun TaskRow(
     task: DownloadTask,
     onPause: () -> Unit,
     onResume: () -> Unit,
-    onCancel: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -186,11 +203,14 @@ private fun TaskRow(
             .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+            Box(Modifier.size(44.dp).background(scheme.primary.copy(alpha = .09f), RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(22.dp))
+            }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                 Text(
-                    text = task.bookName,
-                    fontSize = 13.sp,
+                    text = if (task.disk) task.bookName.replace(StorageSuffix, "") else task.bookName,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -203,27 +223,27 @@ private fun TaskRow(
                         if (!task.disk && task.total > 1) append(" · ${task.done}/${task.total}")
                     },
                     modifier = Modifier.padding(top = 2.dp),
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (task.running || task.queued) {
-                IconButton(onClick = onPause, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onPause, modifier = Modifier.size(46.dp)) {
                     Icon(Icons.Filled.Pause, contentDescription = "暂停", tint = scheme.primary)
                 }
             } else if (task.paused || task.failed || task.canceled) {
-                IconButton(onClick = onResume, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onResume, modifier = Modifier.size(46.dp)) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = "继续", tint = scheme.primary)
                 }
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(46.dp)) {
                 Icon(
                     Icons.Outlined.DeleteOutline,
                     contentDescription = "删除",
                     tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(21.dp),
                 )
             }
         }
@@ -239,14 +259,14 @@ private fun TaskRow(
             )
         }
 
-        Row(
+        if (!task.disk) Row(
             Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (task.disk) "本机已有文件，删除会清掉这本书的下载" else task.statusLabel + if (task.total > 1) " · ${task.percent}%" else "",
+                text = task.statusLabel + if (task.total > 1) " · ${task.percent}%" else "",
                 modifier = Modifier.weight(1f),
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 color = when {
                     task.failed -> scheme.error
                     task.doneAll -> scheme.primary
