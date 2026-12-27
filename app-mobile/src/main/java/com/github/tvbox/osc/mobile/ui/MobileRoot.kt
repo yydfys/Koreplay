@@ -2,6 +2,9 @@
 
 package com.github.tvbox.osc.mobile.ui
 
+import com.github.tvbox.osc.mobile.reading.data.site.SpecialKind
+import com.github.tvbox.osc.mobile.reading.data.site.SpecialSources
+
 import com.github.tvbox.osc.mobile.ui.player.rememberFullscreenRotation
 import com.github.tvbox.osc.mobile.ui.adaptive.*
 import com.github.tvbox.osc.mobile.ui.navigation.NavigationItem
@@ -244,7 +247,7 @@ private class Tab private constructor(
     }
 }
 
-private enum class Page { Tabs, Detail, ApiList, LiveConfig, TmdbConfig, TmdbSourceMatch, Extension, ShortDramaSources, ThemeSetting, RfwTheme, NavigationSetting, DanmakuStyleSetting, PlaybackSetting, AiSubtitle, EpisodeRuleSetting, WallpaperSetting, Changelog, Contributors, CacheManage, LogSettings, BackupSync, WallpaperLibrary, NodeWebview, Search, Favorite, History, SourceFolder }
+private enum class Page { Tabs, Detail, ApiList, LiveConfig, TmdbConfig, TmdbSourceMatch, Extension, SpecialSources, ThemeSetting, RfwTheme, NavigationSetting, DanmakuStyleSetting, PlaybackSetting, AiSubtitle, EpisodeRuleSetting, WallpaperSetting, Changelog, Contributors, CacheManage, LogSettings, BackupSync, WallpaperLibrary, NodeWebview, Search, Favorite, History, SourceFolder }
 
 /** TMDB 页面栈：Detail 可叠加 Person/Season/新 Detail */
 internal sealed interface TmdbRoute {
@@ -318,8 +321,12 @@ fun MobileRoot() {
     }
     var startupNavigationResolved by remember { mutableStateOf(startupNavigationKey.isEmpty()) }
     var tab by remember {
-        val preferred = Tab.all.firstOrNull { it.key == startupNavigationKey && it.key !in navigationConfig.hidden &&
-            runCatching { it.extension?.visible() ?: true }.getOrDefault(false) }
+        // 特殊源需等待当前接口加载完成，再由下方的启动导航逻辑决定是否进入。
+        val preferred = Tab.all.firstOrNull { entry ->
+            entry.key == startupNavigationKey && entry.key !in navigationConfig.hidden &&
+                SpecialKind.entries.none { it.tabKey == entry.key } &&
+                runCatching { entry.extension?.visible() ?: true }.getOrDefault(false)
+        }
         mutableStateOf(
             preferred ?: Tab.all.firstOrNull { t ->
                 (!navigationConfig.enabled || t.key !in navigationConfig.hidden) &&
@@ -501,8 +508,13 @@ fun MobileRoot() {
     val dramaSourceRevision by com.github.tvbox.osc.mobile.data.shortdrama.ShortDramaRepository.sourceRevision.collectAsStateWithLifecycle()
     var sourceCatalogRevision by remember { mutableIntStateOf(0) }
     // 分类标记来自接口，也可由用户手动归类；无合格站源时不占主导航位置。
-    val shortDramaAvailable = remember(homeState.sites, homeState.phase, activeApiUrl, nodeState, dramaSourceRevision, sourceCatalogRevision) {
-        com.github.tvbox.osc.mobile.data.shortdrama.ShortDramaRepository.sources().isNotEmpty()
+    val readingRevision by SpecialSources.revision.collectAsStateWithLifecycle()
+    val (specialSites, specialCatalog) = remember(
+        homeState.sites, homeState.phase, configurationReady, activeApiUrl, nodeState,
+        dramaSourceRevision, readingRevision, sourceCatalogRevision,
+    ) {
+        val sites = com.github.tvbox.osc.mobile.data.shortdrama.ShortDramaRepository.allSources()
+        sites to SpecialSources.catalog(sites)
     }
     val searchVm: com.github.tvbox.osc.mobile.data.SearchViewModel = viewModel()
     val libraryVm: com.github.tvbox.osc.mobile.data.LibraryViewModel = viewModel()
@@ -513,11 +525,18 @@ fun MobileRoot() {
     val browseState by browseVm.state.collectAsStateWithLifecycle()
 
     val navigationItems = Tab.all.map { entry ->
-        val available = (entry != Tab.ShortDrama || shortDramaAvailable) &&
-            runCatching { entry.extension?.visible() ?: true }.getOrDefault(false)
-        NavigationItem(entry.key, entry.label, entry.icon, entry.activeIcon, available,
-            if (available) null else if (entry == Tab.ShortDrama) "添加短剧站源后可用" else "请先启用对应插件功能")
+        val missing = !SpecialSources.hasSource(entry.key, specialCatalog)
+        val available = !missing && runCatching { entry.extension?.visible() ?: true }.getOrDefault(false)
+        NavigationItem(entry.key, entry.label, entry.icon, entry.activeIcon, available, when {
+            available -> null
+            missing -> "请在「特殊源归类」中添加${entry.label}源"
+            else -> "请先启用对应插件功能"
+        })
     } + com.github.tvbox.osc.mobile.ui.navigation.libraryNavigationItems()
+    val availableTabs = Tab.all.filter { tabEntry ->
+        navigationItems.any { it.key == tabEntry.key && it.available } &&
+            (!navigationConfig.enabled || tabEntry.key !in navigationConfig.hidden)
+    }
     LaunchedEffect(configurationReady, navigationItems.map { it.key to it.available }) {
         if (configurationReady && !startupNavigationResolved) {
             startupNavigationResolved = true
@@ -1110,7 +1129,7 @@ fun MobileRoot() {
             page == Page.TmdbConfig || page == Page.TmdbSourceMatch || page == Page.ApiList ||
                 page == Page.LiveConfig ||
                 page == Page.Extension ||
-                page == Page.WallpaperSetting || page == Page.ShortDramaSources || page == Page.ThemeSetting || page == Page.RfwTheme || page == Page.DanmakuStyleSetting || page == Page.PlaybackSetting || page == Page.AiSubtitle ||
+                page == Page.WallpaperSetting || page == Page.SpecialSources || page == Page.ThemeSetting || page == Page.RfwTheme || page == Page.DanmakuStyleSetting || page == Page.PlaybackSetting || page == Page.AiSubtitle ||
                 page == Page.Changelog || page == Page.Contributors || page == Page.CacheManage || page == Page.LogSettings || page == Page.BackupSync ||
                 page == Page.Search || page == Page.Favorite || page == Page.History -> {
                 navForward = false
@@ -1172,7 +1191,8 @@ fun MobileRoot() {
                 val density = LocalDensity.current
                 val imeVisible = WindowInsets.ime.getBottom(density) > 0
                 val showNav = !liveFullscreen && tab != Tab.ShortDrama && !imeVisible &&
-                    !(homeSubPage && tab == Tab.Home) && !hideAppNavigation
+                    !(homeSubPage && tab == Tab.Home) && !hideAppNavigation &&
+                    tab.extension?.hideNavigation?.invoke() != true
                 val endRail = customNav && navigationConfig.railOnRight
                 val railSize = if (customNav) navigationConfig.railWidthDp.dp else NavRailWidth
                 val railInset = if (shellLandscape && showNav && !endRail) railSize + safeStartInset(ignoreVisibility = true) else 0.dp
@@ -1215,7 +1235,7 @@ fun MobileRoot() {
                 }
                 val selectNavigation: (String) -> Unit = { key ->
                     startupNavigationResolved = true
-                    Tab.all.firstOrNull { it.key == key }?.let { target ->
+                    availableTabs.firstOrNull { it.key == key }?.let { target ->
                         if (target == tab && customNav && navigationConfig.reselectScrollTop) {
                             NavigationScrollRequests.request(key)
                         } else tab = target
@@ -1355,9 +1375,9 @@ fun MobileRoot() {
                                     navForward = true
                                     page = Page.WallpaperSetting
                                 },
-                                onShortDramaSources = {
+                                onSpecialSources = {
                                     navForward = true
-                                    page = Page.ShortDramaSources
+                                    page = Page.SpecialSources
                                 },
                                 onThemeSetting = {
                                     navForward = true
@@ -1463,7 +1483,7 @@ fun MobileRoot() {
                             androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(visibilityDuration)),
                     ) {
                     SharedNavigationBar(
-                        items = navigationItems,
+                        items = navigationItems.filter { SpecialSources.hasSource(it.key, specialCatalog) },
                         selectedKey = tab.key,
                         config = navigationConfig,
                         hazeState = hazeState,
@@ -1500,16 +1520,31 @@ fun MobileRoot() {
                 } else if (!customNav && showNav && shellLandscape) SideNavRail(
                     hazeState = hazeState,
                     current = tab,
-                    shortDramaAvailable = shortDramaAvailable,
+                    entries = availableTabs,
                     onSelect = { startupNavigationResolved = true; tab = it },
                     modifier = Modifier.align(Alignment.CenterStart),
                 ) else if (!customNav && showNav) BottomNavBar(
                     hazeState = hazeState,
                     current = tab,
-                    shortDramaAvailable = shortDramaAvailable,
+                    entries = availableTabs,
                     onSelect = { startupNavigationResolved = true; tab = it },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                // 扩展登记的根层常驻内容（听书悬浮播放条等）：挂在根布局上，切 tab 也不消失
+                val overlayNavInset = if (showNav && !shellLandscape) {
+                    actualBarHeight + navigationBottomGap + systemBottom
+                } else {
+                    systemBottom
+                }
+                com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.rootOverlays.forEach { overlay ->
+                    overlay.content(
+                        com.github.tvbox.osc.mobile.extension.RootOverlayContext(
+                            navInset = overlayNavInset,
+                            hidden = liveFullscreen,
+                            openTab = { id -> selectNavigation("ext:$id") },
+                        ),
+                    )
+                }
                 if (tab == Tab.Home && tmdbStack.isEmpty() && !homeSubPage && !imeVisible &&
                     !showPush && !showApiPicker && openingItem == null && tmdbMatchLoading == null) {
                     val starState = com.github.tvbox.osc.mobile.plugins.rememberOpenSourceStarState()
@@ -1686,8 +1721,8 @@ fun MobileRoot() {
                 else ExtensionPageHost(extension, close)
             }
 
-            Page.ShortDramaSources -> WallpaperBackground(Modifier.fillMaxSize()) {
-                com.github.tvbox.osc.mobile.ui.shortdrama.ShortDramaSourceAssignments(onBack = {
+            Page.SpecialSources -> WallpaperBackground(Modifier.fillMaxSize()) {
+                com.github.tvbox.osc.mobile.ui.settings.SpecialSourceAssignments(specialSites, specialCatalog, onBack = {
                     navForward = false
                     page = Page.Tabs
                 })
@@ -3189,7 +3224,7 @@ private fun Placeholder(text: String) {
 private fun BottomNavBar(
     hazeState: HazeState,
     current: Tab,
-    shortDramaAvailable: Boolean,
+    entries: List<Tab>,
     onSelect: (Tab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -3197,7 +3232,7 @@ private fun BottomNavBar(
     val interaction = remember { MutableInteractionSource() }
     val themeConfig = com.github.tvbox.osc.mobile.ui.theme.LocalThemeConfig.current
     if (themeConfig.uiStyle == com.github.tvbox.osc.mobile.ui.theme.UiStyle.MODERN) {
-        ModernLiquidNavBar(hazeState, current, shortDramaAvailable, themeConfig.navLabels, onSelect, modifier)
+        ModernLiquidNavBar(hazeState, current, entries, themeConfig.navLabels, onSelect, modifier)
         return
     }
     val shape = com.github.tvbox.osc.mobile.ui.theme.themedShape(30.dp)
@@ -3246,8 +3281,7 @@ private fun BottomNavBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // 扩展 tab 按扩展自己的条件显示
-                val navEntries = visibleTabs(shortDramaAvailable)
-                navEntries.forEach { entry ->
+                entries.forEach { entry ->
                     val selected = entry == current
                     val tint = if (selected) scheme.primary else inactiveTint
                     Column(
@@ -3292,7 +3326,7 @@ private fun BottomNavBar(
 private fun ModernLiquidNavBar(
     hazeState: HazeState,
     current: Tab,
-    shortDramaAvailable: Boolean,
+    entries: List<Tab>,
     showLabels: Boolean,
     onSelect: (Tab) -> Unit,
     modifier: Modifier,
@@ -3305,7 +3339,6 @@ private fun ModernLiquidNavBar(
     val accent = if (glassLight) tones.light else tones.dark
     val idle = if (glassLight) Color.Black.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.7f)
     val shape = RoundedCornerShape(50)
-    val entries = visibleTabs(shortDramaAvailable)
     val selectedIndex = entries.indexOf(current).coerceAtLeast(0)
 
     com.github.tvbox.osc.mobile.ui.glass.LiquidGlass(
@@ -3362,12 +3395,6 @@ private fun Color.isLightTone(): Boolean = (red + green + blue) / 3f >= 0.5f
 /** 横屏侧边导航宽度（不含左侧安全区） */
 private val NavRailWidth = 76.dp
 
-/** 底栏/侧栏共用的可见 Tab：短剧按可用性、扩展 tab 按扩展自己的条件显示 */
-private fun visibleTabs(shortDramaAvailable: Boolean): List<Tab> = Tab.all.filter {
-    (it != Tab.ShortDrama || shortDramaAvailable) &&
-        (it.extension?.let { ext -> runCatching { ext.visible() }.getOrDefault(false) } ?: true)
-}
-
 /**
  * 横屏导航：左侧竖向玻璃胶囊，项目和底栏一致。手机横放高度很矮，
  * 胶囊高度随内容、放不下时可滚动；配色规则沿用两套底栏（现代=液态玻璃，经典=磨砂玻璃）。
@@ -3376,7 +3403,7 @@ private fun visibleTabs(shortDramaAvailable: Boolean): List<Tab> = Tab.all.filte
 private fun SideNavRail(
     hazeState: HazeState,
     current: Tab,
-    shortDramaAvailable: Boolean,
+    entries: List<Tab>,
     onSelect: (Tab) -> Unit,
     modifier: Modifier,
 ) {
@@ -3385,7 +3412,6 @@ private fun SideNavRail(
     val modern = themeConfig.uiStyle == com.github.tvbox.osc.mobile.ui.theme.UiStyle.MODERN
     val tones = com.github.tvbox.osc.mobile.ui.theme.LocalAccentTones.current
     val wallpaper by com.github.tvbox.osc.mobile.ui.wallpaper.WallpaperStore.state.collectAsStateWithLifecycle()
-    val entries = visibleTabs(shortDramaAvailable)
     val shape = if (modern) RoundedCornerShape(50) else com.github.tvbox.osc.mobile.ui.theme.themedShape(30.dp)
     val showLabels = themeConfig.navLabels
 
