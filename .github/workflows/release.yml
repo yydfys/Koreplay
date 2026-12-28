@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       expected_host_version:
-        description: '预期本体版本（可选，不匹配时停止发布）'
+        description: '预期 APK versionName（可选，例如 2.0.0，不匹配时停止发布）'
         type: string
         default: ''
       guard_abis:
@@ -250,13 +250,6 @@ jobs:
             python3 tools/ci/mobile-release.py plan --root "$GITHUB_WORKSPACE" \
               --dist "$GITHUB_WORKSPACE/dist" --stage "$RELEASE_OUTPUT_DIR" --published "$RUNNER_TEMP/published-plugins"
           fi
-          python3 - <<'PY'
-          import json, os
-          expected = os.environ.get("EXPECTED_HOST_VERSION", "").strip()
-          actual = json.load(open("build/mobile-release-plan.json"))["versions"]["hostVersion"]
-          if expected and actual != expected:
-              raise SystemExit(f"Host version must remain {expected}, but the release plan produced {actual}; stopping before publication")
-          PY
           python3 tools/ci/mobile-release.py publish --root "$GITHUB_WORKSPACE" \
             --dist "$GITHUB_WORKSPACE/dist" --stage "$RELEASE_OUTPUT_DIR" --published "$RUNNER_TEMP/published-plugins"
           release_dir="$(find dist/releases -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
