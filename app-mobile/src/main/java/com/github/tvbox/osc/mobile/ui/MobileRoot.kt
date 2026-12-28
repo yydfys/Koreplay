@@ -2112,7 +2112,12 @@ fun MobileRoot() {
             ) {
                 val playbackSession = globalPlayer.session
                 val detailActive = page == Page.Detail && tmdbStack.isEmpty()
-                if (playbackSession == null) {
+                val book = detailState.reading
+                if (book != null) {
+                    LaunchedEffect(book) { playbackSession?.pause() }
+                    val reader = com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.episodeReaders[book.kind]
+                    reader?.invoke(book, detailVm::closeReading)
+                } else if (playbackSession == null) {
                     // 仅当详情页真正处于前台（且无 TMDB 覆盖层占用）时按需准备会话，
                     // 防止底层详情页在 TMDB 起播后反复重建并抢占播放权。
                     LaunchedEffect(detailItem, detailActive) {

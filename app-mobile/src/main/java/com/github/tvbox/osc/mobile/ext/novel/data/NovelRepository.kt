@@ -62,12 +62,12 @@ object NovelRepository {
         }
 
     fun cachedChapter(source: ReadingSource, chapterId: String): NovelContent? =
-        synchronized(cache) { cache[source.key + "|" + chapterId] }
+        synchronized(cache) { cache[(source.episodeBook?.sessionApi ?: source.key) + "|" + chapterId] }
 
     suspend fun chapter(source: ReadingSource, chapterId: String): NovelContent = withContext(Dispatchers.IO) {
-        val key = source.key + "|" + chapterId
+        val key = (source.episodeBook?.sessionApi ?: source.key) + "|" + chapterId
         synchronized(cache) { cache[key] }?.let { return@withContext it }
-        val loaded = resolve(DrpyReadingSite.playRaw(source, chapterId))
+        val loaded = resolve(source.episodeBook?.load(chapterId) ?: DrpyReadingSite.playRaw(source, chapterId))
         if (loaded.text.isNotBlank()) {
             synchronized(cache) {
                 if (cache.size >= 16) cache.clear()

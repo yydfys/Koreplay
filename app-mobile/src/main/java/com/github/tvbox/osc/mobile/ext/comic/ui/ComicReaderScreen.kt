@@ -74,6 +74,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import com.github.tvbox.osc.mobile.ext.comic.ComicFullscreen
@@ -100,6 +104,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private val LocalChapterHeaders = compositionLocalOf<NetworkHeaders?> { null }
+
 /**
  * 哔哩哔哩漫画 × Mihon 级沉浸阅读器：
  * - 纯粹深黑画幅 + 珊瑚粉高定阅读主题
@@ -113,12 +119,14 @@ internal fun ComicReaderScreen(
     initialChapterIndex: Int,
     initialPage: Int,
     onBack: () -> Unit,
+    onChapterChanged: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val chapterCount = detail.chapters.size
     var chapterIndex by rememberSaveable(detail.item.id) {
         mutableIntStateOf(initialChapterIndex.coerceIn(0, (chapterCount - 1).coerceAtLeast(0)))
     }
+    LaunchedEffect(chapterIndex) { onChapterChanged(chapterIndex) }
     var jump by remember { mutableIntStateOf(0) }
     var pages by remember(detail.item.id, chapterIndex) { mutableStateOf<List<String>>(emptyList()) }
     var loading by remember(detail.item.id, chapterIndex) { mutableStateOf(true) }
@@ -209,6 +217,11 @@ internal fun ComicReaderScreen(
     }
 
     // 预取视口后续几页
+    val imageHeaders = remember(source, chapter, pages) {
+        source?.episodeBook?.headers(chapter?.id.orEmpty())?.takeIf { it.isNotEmpty() }?.let { values ->
+            NetworkHeaders.Builder().apply { values.forEach { (name, value) -> set(name, value) } }.build()
+        }
+    }
     LaunchedEffect(pages, preload, shownPage) {
         if (preload <= 0 || pages.isEmpty()) return@LaunchedEffect
         val widthPx = context.resources.displayMetrics.widthPixels
@@ -216,7 +229,7 @@ internal fun ComicReaderScreen(
         val first = (shownPage + 1).coerceAtMost(pages.size)
         pages.subList(first, (first + preload).coerceAtMost(pages.size)).forEach { url ->
             launch {
-                loader.execute(ImageRequest.Builder(context).data(url).size(widthPx).build())
+                loader.execute(ImageRequest.Builder(context).data(url).size(widthPx).apply { imageHeaders?.let { httpHeaders(it) } }.build())
             }
         }
     }
@@ -303,44 +316,46 @@ internal fun ComicReaderScreen(
             val next = chapterIndex < chapterCount - 1
             val nextChapterTitle = if (next) detail.chapters[chapterIndex + 1].name else ""
 
-            key(chapterIndex, mode, useDualSpread, jump) {
-                when {
-                    loading -> Column(
-                        Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 2.4.dp, color = accent)
-                        Spacer(Modifier.height(12.dp))
-                        Text("正在加载高清画页…", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
+            CompositionLocalProvider(LocalChapterHeaders provides imageHeaders) {
+                key(chapterIndex, mode, useDualSpread, jump) {
+                    when {
+                        loading -> Column(
+                            Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 2.4.dp, color = accent)
+                            Spacer(Modifier.height(12.dp))
+                            Text("正在加载高清画页…", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
+                        }
+                        error != null -> ComicError(error.orEmpty(), Modifier.align(Alignment.Center), onRetry = { reload++ })
+                        pages.isEmpty() -> ComicEmpty("这一话没有图片", Modifier.align(Alignment.Center))
+                        webtoon -> WebtoonReader(
+                            pages = pages,
+                            targetPage = shownPage,
+                            centered = webtoonCentered,
+                            accent = accent,
+                            nextTitle = nextChapterTitle,
+                            onPage = saveProgress,
+                            hasNext = next,
+                            onReachEnd = ::autoNext,
+                            onUserScroll = { chrome = false },
+                            onTap = { chrome = !chrome },
+                        )
+                        else -> PagedReader(
+                            pages = pages,
+                            targetPage = shownPage,
+                            dualSpread = useDualSpread,
+                            accent = accent,
+                            nextTitle = nextChapterTitle,
+                            onPage = saveProgress,
+                            onZoom = { zoomed = it },
+                            userScrollEnabled = !zoomed,
+                            hasNext = next,
+                            onReachEnd = ::autoNext,
+                            onUserScroll = { chrome = false },
+                            onTap = { chrome = !chrome },
+                        )
                     }
-                    error != null -> ComicError(error.orEmpty(), Modifier.align(Alignment.Center), onRetry = { reload++ })
-                    pages.isEmpty() -> ComicEmpty("这一话没有图片", Modifier.align(Alignment.Center))
-                    webtoon -> WebtoonReader(
-                        pages = pages,
-                        targetPage = shownPage,
-                        centered = webtoonCentered,
-                        accent = accent,
-                        nextTitle = nextChapterTitle,
-                        onPage = saveProgress,
-                        hasNext = next,
-                        onReachEnd = ::autoNext,
-                        onUserScroll = { chrome = false },
-                        onTap = { chrome = !chrome },
-                    )
-                    else -> PagedReader(
-                        pages = pages,
-                        targetPage = shownPage,
-                        dualSpread = useDualSpread,
-                        accent = accent,
-                        nextTitle = nextChapterTitle,
-                        onPage = saveProgress,
-                        onZoom = { zoomed = it },
-                        userScrollEnabled = !zoomed,
-                        hasNext = next,
-                        onReachEnd = ::autoNext,
-                        onUserScroll = { chrome = false },
-                        onTap = { chrome = !chrome },
-                    )
                 }
             }
 
@@ -803,8 +818,9 @@ private fun ZoomableImage(
             }
         }
         key(url, attempt) {
+            val headers = LocalChapterHeaders.current
             AsyncImage(
-                model = ImageRequest.Builder(context).data(url).size(widthPx).build(),
+                model = ImageRequest.Builder(context).data(url).size(widthPx).apply { headers?.let { httpHeaders(it) } }.build(),
                 contentDescription = null,
                 modifier = imageModifier.graphicsLayer {
                     scaleX = scale

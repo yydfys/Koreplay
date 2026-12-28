@@ -251,6 +251,7 @@ data class DetailUiState(
     val summaryExpanded: Boolean = false,
     val detailLoading: Boolean = false,
     val resolving: Boolean = false,
+    val reading: EpisodeReading? = null,
     /** 内嵌播放框里正在播的地址 */
     val inlinePlay: PlayRequest? = null,
     val recommend: List<VodItem> = emptyList(),

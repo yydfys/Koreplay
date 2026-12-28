@@ -151,6 +151,7 @@ internal fun NovelReaderScreen(
     initialChapterIndex: Int,
     initialOffset: Int,
     onBack: () -> Unit,
+    onChapterChanged: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -159,6 +160,7 @@ internal fun NovelReaderScreen(
         mutableIntStateOf(initialChapterIndex.coerceIn(0, chapters.lastIndex.coerceAtLeast(0)))
     }
     var offset by rememberSaveable(detail.item.id) { mutableIntStateOf(initialOffset.coerceIn(0, 1000)) }
+    LaunchedEffect(chapterIndex) { onChapterChanged(chapterIndex) }
     val initialCached = remember(detail.item.id, source?.key, chapterIndex) {
         val ch = chapters.getOrNull(chapterIndex) ?: return@remember null
         source?.let { NovelRepository.cachedChapter(it, ch.id) }

@@ -66,7 +66,8 @@ object ComicRepository {
         withContext(Dispatchers.IO) {
             val key = keyOf(source, chapterId)
             cached(key)?.let { return@withContext it }
-            val pages = TvBoxApiSite.chapterPages(source, chapterId)
+            val pages = source.episodeBook?.load(chapterId)?.let(TvBoxApiSite::parsePlayUrl)
+                ?: TvBoxApiSite.chapterPages(source, chapterId)
             if (pages.isNotEmpty()) remember(key, pages)
             pages
         }
@@ -82,7 +83,7 @@ object ComicRepository {
 
     fun cachedPages(source: ComicSource, chapterId: String): List<String>? = cached(keyOf(source, chapterId))
 
-    private fun keyOf(source: ComicSource, chapterId: String): String = source.key + "|" + chapterId
+    private fun keyOf(source: ComicSource, chapterId: String): String = (source.episodeBook?.sessionApi ?: source.key) + "|" + chapterId
 
     private fun cached(key: String): List<String>? = synchronized(pageCache) { pageCache[key] }
 
