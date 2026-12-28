@@ -44,7 +44,7 @@ class PluginEntry : MobileExtension {
                 order = 45,
             ) { bottomPadding ->
                 NovelTabScreen(bottomPadding = bottomPadding)
-            }.apply { hideNavigation = { NovelFullscreen.active } },
+            }.apply { hideNavigation = { NovelFullscreen.shouldHideHostNav } },
         )
         registry.registerReader("novel") { pushed, itemId, chapterId, offset, onBack ->
             val source = ReadingSource(pushed.key, pushed.name, pushed.api, ext = pushed.ext)

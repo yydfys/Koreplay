@@ -16,11 +16,20 @@ import kotlinx.coroutines.withContext
 object ComicRepository {
 
     private const val MAX_CACHE = 24
+    private const val MAX_DETAIL_CACHE = 16
 
     private val pageCache = object : LinkedHashMap<String, List<String>>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean =
             size > MAX_CACHE
     }
+
+    private val detailCache = object : LinkedHashMap<String, ComicDetail>(24, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ComicDetail>?): Boolean =
+            size > MAX_DETAIL_CACHE
+    }
+
+    fun cachedDetail(source: ComicSource, id: String): ComicDetail? =
+        synchronized(detailCache) { detailCache[keyOf(source, id)] }
 
     suspend fun home(source: ComicSource): ComicHome = withContext(Dispatchers.IO) {
         TvBoxApiSite.home(source)
@@ -40,9 +49,18 @@ object ComicRepository {
             TvBoxApiSite.search(source, keyword, page)
         }
 
-    suspend fun detail(source: ComicSource, id: String): ComicDetail = withContext(Dispatchers.IO) {
-        TvBoxApiSite.detail(source, id)
-    }
+    suspend fun detail(source: ComicSource, id: String, forceRefresh: Boolean = false): ComicDetail =
+        withContext(Dispatchers.IO) {
+            val key = keyOf(source, id)
+            if (!forceRefresh) {
+                synchronized(detailCache) { detailCache[key] }?.let { return@withContext it }
+            }
+            val loaded = TvBoxApiSite.detail(source, id)
+            if (loaded.chapters.isNotEmpty() || loaded.item.name.isNotBlank()) {
+                synchronized(detailCache) { detailCache[key] = loaded }
+            }
+            loaded
+        }
 
     suspend fun chapterPages(source: ComicSource, chapterId: String): List<String> =
         withContext(Dispatchers.IO) {
