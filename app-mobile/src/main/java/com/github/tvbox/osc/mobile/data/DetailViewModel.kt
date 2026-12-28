@@ -1000,9 +1000,7 @@ class DetailViewModel : ViewModel() {
             title = "${sourceInfo.name} · ${episode.name}",
             url = playUrl,
             headers = headers,
-            danmaku = result.optString("danmaku").ifBlank {
-                result.optJSONObject("extra")?.optString("danmaku").orEmpty()
-            },
+            danmaku = result.danmakuUrl(),
             subtitle = subtitles.firstOrNull()?.url.orEmpty(),
             externalSubtitles = subtitles,
             poster = result.optString("pic").ifBlank {
@@ -1378,3 +1376,7 @@ class DetailViewModel : ViewModel() {
 }
 
 private const val EPISODE_DISPLAY_MODE_KEY = "detailEpisodeDisplayMode"
+
+internal fun JSONObject.danmakuUrl(): String =
+    optString("danmaku").takeUnless { isNull("danmaku") || it.isBlank() }
+        ?: optJSONObject("extra")?.takeUnless { it.isNull("danmaku") }?.optString("danmaku").orEmpty()

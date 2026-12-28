@@ -51,8 +51,6 @@
 -keep class android.support.** {*;}
 # 保留继承的
 
--dontwarn com.google.android.material.**
--dontnote com.google.android.material.**
 -dontwarn androidx.**
 #-keep public class * extends androidx.**
 
@@ -318,4 +316,4 @@
 -keep class com.fongmi.vodplus.module.** { public *; protected *; }
 -keep class com.fongmi.legado.LegadoInteraction** { *; }
 -keep class com.fongmi.legado.LegadoImageRequest { *; }
--keep public class com.github.catvod.** { public *; protected *; }
+-keep class com.github.catvod.** { *; }
