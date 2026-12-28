@@ -15,44 +15,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 
-/** 上一次向 VPM 上报的播放身份（站源|影片|单集引用），用于补发 START。 */
-private var lastVpmPlaybackKey: String? = null
-
-/**
- * VPM 播放上报：progress 回调即 PROGRESS，completed 时 STOP；
- * 同一单集首次回调先补 START。仅模块站源会在宿主层真正绑定
- * engine.playback 会话，非模块源由 VpmRuntime 内部忽略。
- * reference 取当前单集的 vod_play_url 标识（模块站源即单集 id），
- * 不传解析后的播放地址。
- */
-private fun DetailUiState.reportVpmPlayback(
-    media: PlayRequest,
-    position: Long,
-    completed: Boolean,
-) {
-    val info = info ?: return
-    val entry = media.historyEntry ?: return
-    if (info.historyApi != media.historyApi || info.id != entry.id || info.sourceKey != entry.sourceKey) return
-    val episode = sources.getOrNull(playingSourceIndex)
-        ?.episodes?.getOrNull(playingEpisodeIndex)
-    val reference = episode?.url?.takeIf { it.isNotBlank() }
-        ?: entry.watchedEpisodeName
-    val key = "${info.sourceKey}|${info.id}|$reference"
-    runCatching {
-        if (!completed && lastVpmPlaybackKey != key) {
-            lastVpmPlaybackKey = key
-            VpmRuntime.reportPlayback(
-                info.sourceKey, info.id, reference, position,
-                false, PlaybackSession.Event.START,
-            )
-        }
-        VpmRuntime.reportPlayback(
-            info.sourceKey, info.id, reference, position,
-            completed,
-            if (completed) PlaybackSession.Event.STOP else PlaybackSession.Event.PROGRESS,
-        )
-        if (completed) lastVpmPlaybackKey = null
-    }.onFailure { android.util.Log.e("PlayerSession", "VPM playback report failed", it) }
+internal fun PlayRequest.reportVpmPlayback(position: Long, completed: Boolean, event: PlaybackSession.Event) {
+    val entry = historyEntry ?: return
+    VpmRuntime.reportPlayback(
+        entry.sourceKey, entry.id, episodeReference.ifBlank { entry.watchedEpisodeName },
+        position, completed, event,
+    )
 }
 
 /** 切集时页面可能已选中下一集，季集信息始终取自播放请求。 */
@@ -62,7 +30,7 @@ internal fun DetailUiState.dispatchPlaybackProgress(
     duration: Long,
     completed: Boolean,
 ) {
-    reportVpmPlayback(media, position, completed)
+    media.reportVpmPlayback(position, completed, if (completed) PlaybackSession.Event.STOP else PlaybackSession.Event.PROGRESS)
     val progress = playbackProgress(media, position, duration, completed) ?: return
     MobileExtensions.registry.playbackListeners.forEach { listener ->
         runCatching { listener.onProgress(progress) }

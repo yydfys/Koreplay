@@ -5,6 +5,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -12,7 +13,7 @@ import java.util.Set;
 
 final class ModuleHandlers {
     static List<ContentRule> parse(ModuleManifest owner) throws Exception {
-        if (owner.sdk < 11 || !owner.json.has("handlers")) return List.of();
+        if (owner.sdk < 11 || !owner.json.has("handlers")) return Collections.emptyList();
         JSONArray declarations = owner.json.getJSONArray("handlers");
         if (owner.entry.isEmpty() || declarations.length() > 64) throw new IllegalArgumentException("处理器声明无效");
         List<ContentRule> out = new ArrayList<>();
@@ -30,11 +31,11 @@ final class ModuleHandlers {
             if (!engine.equals("custom") && !engine.equals("music")) throw new IllegalArgumentException("未知处理器模式");
             var rule = new ContentRule(owner.id, id, route, types, tags, values(item, "extensions"),
                     values(item, "mimeTypes"), engine.equals("music"));
-            if (!ContentRule.conflict(out, List.of(rule)).isEmpty())
+            if (!ContentRule.conflict(out, Collections.singletonList(rule)).isEmpty())
                 throw new IllegalArgumentException("同一模块重复声明内置类型");
             out.add(rule);
         }
-        return List.copyOf(out);
+        return Collections.unmodifiableList(out);
     }
 
     private static Set<String> values(JSONObject item, String field) throws Exception {

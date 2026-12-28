@@ -118,6 +118,12 @@ internal fun ComicReaderScreen(
     var autoAt by remember(detail.item.id) { mutableLongStateOf(0L) }
 
     val chapter = detail.chapters.getOrNull(chapterIndex)
+    val playbackSource = source?.key ?: detail.item.sourceKey
+    DisposableEffect(playbackSource, detail.item.id, chapter?.id) {
+        onDispose {
+            chapter?.let { ReadingPushes.bridge?.closed(playbackSource, detail.item.id, it.id) }
+        }
+    }
 
     LaunchedEffect(Unit) { DownloadCenter.bind(context) }
 

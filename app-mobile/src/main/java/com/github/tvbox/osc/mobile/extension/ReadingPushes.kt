@@ -20,6 +20,7 @@ interface ReadingPushBridge {
     fun sources(kind: String): List<PushedSource>
     fun handles(api: String): Boolean
     fun request(api: String, query: String): String
+    fun closed(sourceKey: String, itemId: String, chapterId: String) {}
     fun opened(sourceKey: String, itemId: String, chapterId: String, position: Int)
     fun progress(sourceKey: String, itemId: String, chapterId: String, position: Int, completed: Boolean)
 }

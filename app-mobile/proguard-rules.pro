@@ -318,4 +318,4 @@
 -keep class com.fongmi.vodplus.module.** { public *; protected *; }
 -keep class com.fongmi.legado.LegadoInteraction** { *; }
 -keep class com.fongmi.legado.LegadoImageRequest { *; }
--keep class com.github.catvod.** { *; }
+-keep public class com.github.catvod.** { public *; protected *; }

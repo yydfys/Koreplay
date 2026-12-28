@@ -46,13 +46,21 @@ internal object VpmProxy {
     private fun modulePrefs(id: String) = VpmRuntime.appContext()
         .getSharedPreferences("module.$id.${ProxyHost.PREFERENCES}", Context.MODE_PRIVATE)
 
-    fun hostFor(moduleId: String): ProxyHost = Host(moduleId)
+    fun hostFor(moduleId: String, signer: String): ProxyHost = Host(moduleId, signer)
 
     fun isConnected(moduleId: String): Boolean = synchronized(lock) { ownerId == moduleId }
 
+    fun forget(moduleId: String) {
+        hostPrefs().edit()
+            .remove("proxy_resume.$moduleId")
+            .remove("proxy_publisher.$moduleId")
+            .remove("proxy_excluded.$moduleId")
+            .apply()
+    }
+
     /** 恢复意愿（resumeInternal 记录，暂停时由模块取消）。 */
-    fun shouldResume(moduleId: String): Boolean =
-        hostPrefs().getBoolean("proxy_resume.$moduleId", false)
+    fun shouldResume(moduleId: String, signer: String): Boolean =
+        signer.isNotEmpty() && hostPrefs().getString("proxy_publisher.$moduleId", null) == signer
 
     /**
      * 宿主就绪/模块重新启用后，仅恢复用户已选择的内部代理：
@@ -60,7 +68,7 @@ internal object VpmProxy {
      * 宿主不在后台申请 VPN 授权，也不替模块启动内核。
      */
     fun notifyResumeIfWanted(record: VpmRuntime.Record) {
-        if (!record.enabled || !shouldResume(record.id)) return
+        if (!record.enabled || !shouldResume(record.id, record.signer)) return
         if (!VpmRuntime.kindTokens(record.manifest).contains("proxy")) return
         val entry = record.entry ?: return
         val loader = record.loader ?: return
@@ -177,7 +185,7 @@ internal object VpmProxy {
         }
     }
 
-    private class Host(private val moduleId: String) : ProxyHost {
+    private class Host(private val moduleId: String, private val signer: String) : ProxyHost {
 
         @Deprecated("兼容旧版扩展读取端口")
         override fun port(): Int =
@@ -201,6 +209,7 @@ internal object VpmProxy {
             hostPrefs().getStringSet("proxy_excluded.$moduleId", emptySet()) ?: emptySet()
 
         override fun exclude(keys: Set<String>?) {
+            if (VpmRuntime.signerOf(moduleId) != signer) return
             val values = keys?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
                 ?: emptySet()
             hostPrefs().edit().putStringSet("proxy_excluded.$moduleId", values).apply()
@@ -210,10 +219,14 @@ internal object VpmProxy {
         }
 
         override fun resumeInternal(enabled: Boolean) {
-            hostPrefs().edit().putBoolean("proxy_resume.$moduleId", enabled).apply()
+            if (VpmRuntime.signerOf(moduleId) != signer) return
+            hostPrefs().edit().remove("proxy_resume.$moduleId")
+                .putString("proxy_publisher.$moduleId", signer.takeIf { enabled }).apply()
         }
 
-        override fun connected(port: Int, vpn: Boolean) = connect(moduleId, port, vpn)
+        override fun connected(port: Int, vpn: Boolean) {
+            if (VpmRuntime.signerOf(moduleId) == signer) connect(moduleId, port, vpn)
+        }
 
         override fun disconnected() = disconnect(moduleId)
     }

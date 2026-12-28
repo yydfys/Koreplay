@@ -1,13 +1,15 @@
 /* 清单处理器的纯匹配规则。内置类型的别名共享独占槽位，自定义类型按明确程度匹配。 */
 package com.github.tvbox.osc.mobile.plugins.vpm;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 public final class ContentRule {
-    static final Set<String> BUILTIN = Set.of("video", "music", "novel", "pics", "short", "article");
+    static final Set<String> BUILTIN = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("video", "music", "novel", "pics", "short", "article")));
 
     public final String module, id, route;
     public final Set<String> types, tags, extensions, mimeTypes;

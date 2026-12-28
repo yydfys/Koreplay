@@ -4,6 +4,7 @@ package com.github.tvbox.osc.mobile.plugins.vpm;
 import android.util.Base64;
 import java.io.*;
 import java.security.*;
+import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.*;
 import java.util.zip.*;
@@ -28,9 +29,7 @@ public final class ModulePackage {
                             new String(descriptor, java.nio.charset.StandardCharsets.UTF_8));
             byte[] publicKey = Base64.decode(read(zip, "signer.pub", 16384), Base64.DEFAULT);
             Signature verifier = Signature.getInstance("SHA256withRSA");
-            verifier.initVerify(
-                    KeyFactory.getInstance("RSA")
-                            .generatePublic(new X509EncodedKeySpec(publicKey)));
+            verifier.initVerify(publisherKey(publicKey));
             verifier.update(descriptor);
             if (!verifier.verify(Base64.decode(read(zip, "signature.sig", 16384), Base64.DEFAULT)))
                 throw new SecurityException("模块签名无效");
@@ -45,7 +44,10 @@ public final class ModulePackage {
                 if (item.isDirectory()) continue;
                 checkPath(path);
                 if (!seen.add(path)) throw new IOException("重复模块文件：" + path);
-                if (Set.of("manifest.json", "signer.pub", "signature.sig").contains(path)) continue;
+                if (path.equals("manifest.json") || path.equals("signer.pub") || path.equals("signature.sig")) {
+                    if (manifest.files.containsKey(path)) throw new IOException("模块文件占用保留路径");
+                    continue;
+                }
                 if (!manifest.files.containsKey(path)) throw new IOException("未签名模块文件：" + path);
                 try (InputStream input = zip.getInputStream(item)) {
                     MessageDigest hash = MessageDigest.getInstance("SHA-256");
@@ -70,9 +72,15 @@ public final class ModulePackage {
                 Base64.decode(proof.getString("signature"), Base64.DEFAULT));
     }
 
+    private static RSAPublicKey publisherKey(byte[] encoded) throws GeneralSecurityException {
+        RSAPublicKey key = (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
+        if (key.getModulus().bitLength() < 2048) throw new InvalidKeyException("发布者 RSA 密钥至少需要 2048 位");
+        return key;
+    }
+
     static String verifyPreviousSigner(String id, String signer, byte[] previous, byte[] signature) throws Exception {
         Signature verifier = Signature.getInstance("SHA256withRSA");
-        verifier.initVerify(KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(previous)));
+        verifier.initVerify(publisherKey(previous));
         String binding = "VodPlus VPM publisher v1\n" + id + "\n" + signer;
         verifier.update(binding.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (!verifier.verify(signature))
@@ -114,7 +122,7 @@ public final class ModulePackage {
     }
 
     static void checkPath(String path) throws IOException {
-        if (path.isEmpty()
+        if (path.equals("module.vpm") || path.startsWith("module.vpm/") || path.isEmpty()
                 || path.startsWith("/")
                 || path.contains("\\")
                 || path.indexOf(':') >= 0

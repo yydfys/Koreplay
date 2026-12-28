@@ -28,6 +28,7 @@ internal object VpmReadingMedia : ReadingPushBridge {
     private const val API_PREFIX = "vpm-reading://"
     private const val PREFS = "vpm_reading_media"
     private const val KEY_RECORDS = "records"
+    private const val MAX_TOTAL_CHARS = 6 * 1024 * 1024
     private const val MAX_RECORDS = 240
     private const val MAX_ARCHIVE_CHARS = 4 * 1024 * 1024
 
@@ -56,10 +57,14 @@ internal object VpmReadingMedia : ReadingPushBridge {
         if (loaded) return
         loaded = true
         val raw = prefs().getString(KEY_RECORDS, "").orEmpty()
+        if (raw.length > MAX_TOTAL_CHARS) {
+            prefs().edit().remove(KEY_RECORDS).apply()
+            return
+        }
         if (raw.isBlank()) return
         runCatching {
             val array = JSONArray(raw)
-            for (index in 0 until array.length()) {
+            for (index in 0 until minOf(array.length(), MAX_RECORDS)) {
                 val node = array.optJSONObject(index) ?: continue
                 val moduleId = node.optString("moduleId")
                 val media = decodeMedia(node.optJSONObject("media")) ?: continue
@@ -76,21 +81,26 @@ internal object VpmReadingMedia : ReadingPushBridge {
         }.onFailure { android.util.Log.w(TAG, "读取阅读推送缓存失败：${it.javaClass.simpleName}") }
     }
 
-    private fun saveLocked() {
-        val kept = records.sortedByDescending { it.savedAt }.take(MAX_RECORDS)
+    private fun saveLocked(newEntry: Entry) {
+        val serialized = StringBuilder("[")
+        val kept = ArrayList<Entry>()
+        for (entry in (listOf(newEntry) + records.filterNot { it.moduleId == newEntry.moduleId && it.media.id == newEntry.media.id }).take(MAX_RECORDS)) {
+            val encoded = JSONObject()
+                .put("moduleId", entry.moduleId)
+                .put("moduleName", entry.moduleName)
+                .put("savedAt", entry.savedAt)
+                .put("media", encodeMedia(entry.media)).toString()
+            if (serialized.length + encoded.length + 2 > MAX_TOTAL_CHARS) {
+                require(kept.isNotEmpty()) { "阅读推送序列化后超过缓存限制" }
+                break
+            }
+            if (kept.isNotEmpty()) serialized.append(',')
+            serialized.append(encoded)
+            kept.add(entry)
+        }
         records.clear()
         records.addAll(kept)
-        val array = JSONArray()
-        for (entry in records) {
-            array.put(
-                JSONObject()
-                    .put("moduleId", entry.moduleId)
-                    .put("moduleName", entry.moduleName)
-                    .put("savedAt", entry.savedAt)
-                    .put("media", encodeMedia(entry.media)),
-            )
-        }
-        prefs().edit().putString(KEY_RECORDS, array.toString()).apply()
+        prefs().edit().putString(KEY_RECORDS, serialized.append(']').toString()).apply()
     }
 
     // ---- 推送入口 ----
@@ -111,9 +121,7 @@ internal object VpmReadingMedia : ReadingPushBridge {
         val initial = kindOfStart(media) ?: kinds.first()
         synchronized(lock) {
             ensureLoadedLocked()
-            records.removeAll { it.moduleId == moduleId && it.media.id == media.id }
-            records.add(Entry(moduleId, moduleName, media, System.currentTimeMillis()))
-            saveLocked()
+            saveLocked(Entry(moduleId, moduleName, media, System.currentTimeMillis()))
         }
         ReadingPushes.changed()
         val context = opener ?: VpmRuntime.appContext()
@@ -179,6 +187,10 @@ internal object VpmReadingMedia : ReadingPushBridge {
     }
 
     override fun request(api: String, query: String): String = response(api, query).toString()
+
+    override fun closed(sourceKey: String, itemId: String, chapterId: String) {
+        report(sourceKey, itemId, chapterId, -1, false, PlaybackSession.Event.STOP)
+    }
 
     override fun opened(sourceKey: String, itemId: String, chapterId: String, position: Int) {
         report(sourceKey, itemId, chapterId, position, completed = false, event = PlaybackSession.Event.START)
@@ -381,7 +393,7 @@ internal object VpmReadingMedia : ReadingPushBridge {
             sessionKey = sourceKey,
             itemId = itemId,
             reference = ref,
-            positionMs = position.coerceIn(0, 1000).toLong(),
+            positionMs = position.coerceIn(-1, 1000).toLong(),
             completed = completed,
             event = event,
         )
@@ -437,7 +449,7 @@ internal object VpmReadingMedia : ReadingPushBridge {
     }
 
     private fun sourceKey(moduleId: String, kind: Kind): String =
-        "vpm_read_${VpmMedia.sanitize(moduleId)}_${kind.key}"
+        "vpm_read_${moduleId}_${kind.key}"
 
     private fun mergeOptions(result: JSONObject, episode: ModuleEpisode) {
         val options = episodeOptions(episode)

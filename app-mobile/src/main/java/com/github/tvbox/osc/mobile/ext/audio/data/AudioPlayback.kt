@@ -123,10 +123,15 @@ object AudioPlayback {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
-                if (!isPlaying) saveProgress()
+                saveProgress()
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady) closeChapter()
             }
 
             override fun onPlayerError(e: PlaybackException) {
+                closeChapter()
                 buffering = false
                 error = "播放失败：${e.errorCodeName}"
             }
@@ -171,6 +176,7 @@ object AudioPlayback {
         val p = ensure(context)
         p.pause()
         saveProgress()
+        closeChapter()
         val resolvedKey = sourceKey.ifBlank { target.sourceKey }
         // 列表接口经常不带封面，详情页/书架/进度里存过的话用它兜底，播放页大封面才不会空着
         val cover = target.cover.ifBlank {
@@ -197,6 +203,7 @@ object AudioPlayback {
         val target = chapters.getOrNull(index) ?: return
         val p = player ?: return
         loadJob?.cancel()
+        closeChapter()
         p.stop()
         p.clearMediaItems()
         chapterIndex = index
@@ -302,6 +309,12 @@ object AudioPlayback {
         load(chapterIndex, position)
     }
 
+    private fun closeChapter() {
+        val book = item ?: return
+        val current = chapter ?: return
+        ReadingPushes.bridge?.closed(book.sourceKey, book.id, current.id)
+    }
+
     fun saveProgress() {
         val bookItem = item ?: return
         val target = chapter ?: return
@@ -311,11 +324,13 @@ object AudioPlayback {
         } else {
             0
         }
+        if (!playing) return
         ReadingPushes.bridge?.progress(bookItem.sourceKey, bookItem.id, target.id, permille, false)
     }
 
     fun stop() {
         saveProgress()
+        closeChapter()
         runCatching {
             player?.pause()
             player?.release()
