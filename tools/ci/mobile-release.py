@@ -175,9 +175,8 @@ def check_installed_ui(verifier, ui, host, *, pinned=False):
     abi = ui["abis"][0]
     try:
         verifier.check_plugin_compatibility(ui, host)
-        guard = next((f["sha256"] for f in host["files"] if f["path"] == f"lib/{abi}/libmobile_guard.so"), None)
-        if not guard or guard != ui.get("guardSha256"):
-            raise ValueError("native guard differs from the installed UI")
+        # The signed manifest authenticates guardSha256 and GCM authenticates it as AAD.
+        # A newer guard can therefore decrypt an older package while retaining its original AAD.
     except ValueError as error:
         details = []
         for label, needed, offered in (

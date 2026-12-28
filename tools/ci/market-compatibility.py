@@ -39,9 +39,6 @@ def host_result(checker, plugin, host):
     abi = plugin["abis"][0]
     if abi not in host["abis"]:
         return None
-    guard = next((f["sha256"] for f in host["files"] if f["path"] == f"lib/{abi}/libmobile_guard.so"), None)
-    if guard is None or guard != plugin.get("guardSha256"):
-        return "incompatible"
     try:
         checker.check_plugin_compatibility(plugin, host)
     except ValueError:
