@@ -2131,6 +2131,8 @@ fun MobileRoot() {
                     onPlay = detailVm::play,
                     onConfirmSharedResume = detailVm::confirmSharedResume,
                     onRejectSharedResume = detailVm::rejectSharedResume,
+                    onCancelFallback = detailVm::cancelFallbackSearch,
+                    onPlaybackError = detailVm::onPlaybackError,
                     onRefreshLive = detailVm::refreshLivePlayback,
                     onPreloadProgress = detailVm::onPreloadProgress,
                     onAttachSeamlessDriver = detailVm::attachSeamlessDriver,
@@ -2472,6 +2474,12 @@ fun MobileRoot() {
                         // 猜你喜欢/人物作品：不带站源关联
                         navForward = true
                         tmdbStack = tmdbStack + TmdbRoute.Detail(id, isMovie, null)
+                    },
+                    onPickSource = { route, item ->
+                        if (tmdbStack.lastOrNull() == route) {
+                            val ref = TmdbVodRef(item.sourceKey, item.vodId, item.vodName, item.pic)
+                            tmdbStack = tmdbStack.dropLast(1) + TmdbRoute.Detail(route.tmdbId, route.isMovie, ref)
+                        }
                     },
                     onOpenEditMatch = { route -> tmdbEditMatchFor = route },
                     onSkipTmdb = { ref ->
@@ -3155,6 +3163,7 @@ private fun TmdbStackHost(
     onOpenPerson: (Int) -> Unit,
     onOpenSeason: (Int, Int) -> Unit,
     onOpenItem: (Int, Boolean) -> Unit,
+    onPickSource: (TmdbRoute.Detail, com.github.tvbox.osc.mobile.ui.tmdb.SourceSearchItem) -> Unit = { _, _ -> },
     onOpenEditMatch: (TmdbRoute.Detail) -> Unit,
     onPlayVod: (TmdbVodRef, TmdbPlayMeta) -> Unit,
     onOpenPersonSheet: (Int, String?) -> Unit,
@@ -3186,6 +3195,7 @@ private fun TmdbStackHost(
             onOpenPerson = onOpenPerson,
             onOpenSeason = onOpenSeason,
             onOpenItem = onOpenItem,
+            onPickSource = onPickSource,
             onOpenEditMatch = onOpenEditMatch,
             onPlayVod = onPlayVod,
             onOpenPersonSheet = onOpenPersonSheet,
@@ -3219,6 +3229,7 @@ internal fun TmdbDetailWithPlay(
     onOpenPerson: (Int) -> Unit,
     onOpenSeason: (Int, Int) -> Unit,
     onOpenItem: (Int, Boolean) -> Unit,
+    onPickSource: (TmdbRoute.Detail, com.github.tvbox.osc.mobile.ui.tmdb.SourceSearchItem) -> Unit = { _, _ -> },
     onOpenEditMatch: (TmdbRoute.Detail) -> Unit,
     onPlayVod: (TmdbVodRef, TmdbPlayMeta) -> Unit,
     onOpenPersonSheet: (Int, String?) -> Unit,
@@ -3597,6 +3608,7 @@ internal fun TmdbDetailWithPlay(
                     onOpenPerson = onOpenPerson,
                     onOpenSeason = onOpenSeason,
                     onOpenItem = onOpenItem,
+                    onSourcePicked = { onPickSource(route, it) },
                     onOpenEditMatch = { onOpenEditMatch(route) },
                     onSkipTmdb = route.vodRef?.let { ref -> { onSkipTmdb(ref) } },
                     portraitArtwork = portraitArtwork,
