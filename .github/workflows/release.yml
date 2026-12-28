@@ -16,6 +16,10 @@ on:
         description: '仅验证构建、增量计划和兼容性，跳过发布与官网同步'
         type: boolean
         default: false
+      preview_certificate:
+        description: '验证模式可选：接收本体与 UI 测试包的 X.509 公钥证书（Base64 PEM）'
+        type: string
+        default: ''
       expected_host_version:
         description: '预期 APK versionName（可选，例如 2.0.0，不匹配时停止发布）'
         type: string
@@ -57,7 +61,14 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/ci/release-metadata.py
+          PREVIEW_CERT: ${{ inputs.preview_certificate }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+        run: |
+          if [[ -n "$PREVIEW_CERT" ]]; then
+            [[ "$VERIFY_ONLY" == true ]] || { echo 'Preview requires verify_only'; exit 1; }
+            echo "$PREVIEW_CERT" | base64 -d | openssl x509 -checkend 3600 -noout
+          fi
+          python3 tools/ci/release-metadata.py
 
   sdk:
     name: Check public plugin SDK and sample DEX contracts
@@ -329,6 +340,25 @@ jobs:
           path: build/sdk-check
       - name: Verify public SDK and installed plugin upgrades
         run: python3 tools/ci/verify-upgrade.py --published "$RUNNER_TEMP/published-plugins"
+      - name: Encrypt verified APK and UI plugins for local testing
+        if: inputs.verify_only && inputs.preview_certificate != ''
+        env:
+          PREVIEW_CERT: ${{ inputs.preview_certificate }}
+        run: |
+          echo "$PREVIEW_CERT" | base64 -d > "$RUNNER_TEMP/preview.pem"
+          files=("$RELEASE_OUTPUT_DIR"/*.apk "$RELEASE_OUTPUT_DIR"/plugins/ui/*/*.koreplugin)
+          [[ ${#files[@]} == 3 ]]
+          sha256sum "${files[@]}"
+          zip -0 -j -q - "${files[@]}" | openssl cms -encrypt -binary -aes256 -outform DER \
+            -out build/preview.cms "$RUNNER_TEMP/preview.pem"
+      - uses: actions/upload-artifact@v4
+        if: inputs.verify_only && inputs.preview_certificate != ''
+        with:
+          name: encrypted-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/preview.cms
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
       - name: Publish release assets
         if: ${{ !inputs.verify_only }}
         env:
