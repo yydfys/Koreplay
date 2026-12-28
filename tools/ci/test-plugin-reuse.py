@@ -146,6 +146,20 @@ class PluginReuseTests(unittest.TestCase):
         self.old.clear()
         self.assertEqual(self.choose()[0], [])
 
+    def test_ui_must_keep_apis_used_by_installed_zhuiju(self):
+        extension = self.plugin("zhuiju", "arm64-v8a")
+        extension["pluginVersion"] = "1.0.12"
+        extension["compatibility"]["imports"]["ui"] = symbols("ui-call")
+        ui = self.candidates["ui/arm64-v8a"]
+        ui["pluginVersion"] = "1.0.23"
+        old = {"zhuiju/arm64-v8a": extension}
+        new = {"ui/arm64-v8a": ui}
+        reuse.check_rolling_upgrade(old, new, verify)
+        ui["compatibility"]["exports"] = symbols("other")
+        for before, after in ((old, new), (new, old)):
+            with self.assertRaisesRegex(ValueError, "zhuiju/arm64-v8a 1.0.12 -> ui .*ui-call"):
+                reuse.check_rolling_upgrade(before, after, verify)
+
     def test_actual_broken_new_package_still_fails(self):
         self.candidates["ui/arm64-v8a"]["compatibility"]["imports"]["media3"] = symbols("nonexistent-call")
         with self.assertRaisesRegex(ValueError, "Incompatible built plugins"):

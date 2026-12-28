@@ -1,6 +1,31 @@
 """Choose a compatible mix of released and newly built runtime plugins."""
 
 
+def check_rolling_upgrade(published, selected, verifier):
+    """Check both installation orders for independently updated plugins."""
+    failures = []
+    for consumers, providers in ((published, selected), (selected, published)):
+        for key, consumer in consumers.items():
+            # A first-time extension installation can require the updated UI.
+            # It cannot already be present during the upgrade.
+            if key not in published and consumer.get("kind") == "extension":
+                continue
+            identity, abi = key.split("/")
+            for dependency, required in consumer["compatibility"]["imports"].items():
+                if dependency in ("host", identity):
+                    continue
+                provider = providers.get(f"{dependency}/{abi}")
+                if provider is None:
+                    continue
+                missing = verifier.missing_symbols(required, provider["compatibility"]["exports"])
+                if missing:
+                    failures.append(f"{key} {consumer['pluginVersion']} -> {dependency} "
+                                    f"{provider['pluginVersion']}: {len(missing)} missing: "
+                                    + ", ".join(sorted(missing)[:8]))
+    if failures:
+        raise ValueError("Incompatible rolling plugin upgrade:\n" + "\n".join(failures))
+
+
 def select_plugins(catalog, candidates, published, eligible, verifier):
     """Reuse unchanged inputs; real interface changes fall back to the new build.
 

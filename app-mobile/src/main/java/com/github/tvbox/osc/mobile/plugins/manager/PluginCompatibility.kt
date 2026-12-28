@@ -45,7 +45,20 @@ object PluginCompatibility {
 
     private fun checkSymbols(required: String?, provided: String, message: String) {
         if (required.isNullOrEmpty()) return
-        require(symbols(provided).containsAll(symbols(required))) { message }
+        val available = symbols(provided)
+        val missing = symbols(required).filterNot { it in available }
+        if (missing.isEmpty()) return
+        // Match the release verifier: classes may implement additional interfaces.
+        // The class name, access flags, superclass and every old interface must remain.
+        require(missing.all { it.startsWith("C|") }) { message }
+        val classes = available.asSequence().filter { it.startsWith("C|") }
+            .associateBy { it.substringBeforeLast('|') }
+        for (symbol in missing) {
+            require(symbol.count { it == '|' } == 4) { message }
+            val offered = requireNotNull(classes[symbol.substringBeforeLast('|')]) { message }
+            val interfaces = offered.substringAfterLast('|').split(',')
+            require(symbol.substringAfterLast('|').split(',').all { it.isEmpty() || it in interfaces }) { message }
+        }
     }
 
     // Startup checks every installed plugin against the host and each other, so the same ~30k-symbol

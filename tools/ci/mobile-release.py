@@ -246,7 +246,10 @@ def reuse_context(root, stage, published, baseline, current, protection, plugins
                 verifier.check_plugin_compatibility(manifest, protection)
             except ValueError as error:
                 raise ValueError(f"Host upgrade breaks installed {key} {version}: {error}") from error
-    reused, decisions = load_tool("plugin-reuse").select_plugins(protection, candidates, old, eligible, verifier)
+    reuse = load_tool("plugin-reuse")
+    reused, decisions = reuse.select_plugins(protection, candidates, old, eligible, verifier)
+    selected = {key: old[key] if key in reused else candidate for key, candidate in candidates.items()}
+    reuse.check_rolling_upgrade(old, selected, verifier)
     for key in source_inputs.keys() & plugins.keys():
         decisions.setdefault(key, "initial-release" if not baseline else "plugin-inputs-changed")
     source_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()

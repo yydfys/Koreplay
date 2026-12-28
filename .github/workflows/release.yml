@@ -59,9 +59,51 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/ci/release-metadata.py
 
+  sdk:
+    name: Check public plugin SDK and sample DEX contracts
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ingriddaleusag-dotcom/koreplay-plugin-sdk
+          ref: 25a01fda5ca3e7041db544e77d1c7386c4145b39
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Build SDK debug host, run tests and extract imports from review bundles
+        run: |
+          cat >> gradle/plugin/review-bundle.gradle <<'GRADLE'
+
+          tasks.named('preparePlugin') {
+              doLast {
+                  def spec = pluginSpec()
+                  def catalog = new JsonSlurper().parse(rootProject.file('sdk/contracts.json'))
+                  def contract = dexTools.contracts(payloadFiles(), catalog, spec.pluginId, project.ext.androidPlatformJar)
+                  def target = rootProject.file("sdk-check/${spec.pluginId}.json")
+                  target.parentFile.mkdirs()
+                  target.text = JsonOutput.toJson(contract.imports)
+              }
+          }
+          GRADLE
+          bash gradlew :build --no-daemon --max-workers=2
+          cp sdk/contracts.json sdk-check/contracts.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-contracts-${{ github.run_id }}
+          path: sdk-check/*.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
   build:
     name: Build incremental universal release
-    needs: prepare
+    needs: [prepare, sdk]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -277,6 +319,12 @@ jobs:
             exit 0
           fi
           python3 tools/ci/report-batch.py "${artifacts[@]}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-contracts-${{ github.run_id }}
+          path: build/sdk-check
+      - name: Verify public SDK and installed plugin upgrades
+        run: python3 tools/ci/verify-upgrade.py --published "$RUNNER_TEMP/published-plugins"
       - name: Publish release assets
         if: ${{ !inputs.verify_only }}
         env:
@@ -291,6 +339,18 @@ jobs:
             --title "Koreplay $RELEASE_TAG" --notes-file "$release_dir/release-notes.md" \
             "${flags[@]}"
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect interface manifests for upgrade verification
+        if: ${{ always() && inputs.verify_only }}
+        run: |
+          mkdir -p build/upgrade-check
+          for apk in "$RELEASE_OUTPUT_DIR"/*.apk; do
+            [[ -f "$apk" ]] || continue
+            unzip -p "$apk" assets/koreplay/protection.json > build/upgrade-check/host.json
+          done
+          for plugin in "$RELEASE_OUTPUT_DIR"/plugins/*/*/*.koreplugin; do
+            [[ -f "$plugin" ]] || continue
+            unzip -p "$plugin" plugin.json > "build/upgrade-check/$(basename "$plugin").json"
+          done
       - name: Upload component release decisions
         if: always()
         # Diagnostic storage quota/network failures must not block a valid release or site update.
@@ -302,6 +362,7 @@ jobs:
           retention-days: 7
           path: |
             build/mobile-release-plan.json
+            build/upgrade-check/*.json
             build/mobile-release-versions.json
             dist/baseline/state.json
             dist/releases/*/market-compatibility.json
