@@ -12,9 +12,8 @@ def select_plugins(catalog, candidates, published, eligible, verifier):
     decisions = {}
     for key in sorted(eligible):
         previous = published[key]
-        if previous.get("guardSha256") != candidates[key].get("guardSha256"):
-            # The runtime derives its decryption key from this exact library.
-            # Content-v1 omits it, so this also forces a versioned re-seal.
+        if (previous.get("guardSha256") != candidates[key].get("guardSha256")
+                and catalog["pluginSystem"].get("acceptsSignedGuardChanges") is not True):
             decisions[key] = "guard-library-changed"
             continue
         def non_dex(manifest):

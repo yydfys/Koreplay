@@ -218,10 +218,8 @@ def reuse_context(root, stage, published, baseline, current, protection, plugins
     candidates = {key: verifier.verify_plugin_package(stage / item["path"], protection["signerSha256"])
                   for key, item in plugins.items()}
     old = {}
-    # Compatibility on upgrade is separate from publishing a new UI. Test the
-    # previous signed UI even if its replacement has new features or changelog data.
-    prior_ui = {key for key in (baseline or {}).get("plugins", {}) if key.startswith("ui/")}
-    for key in sorted(eligible | prior_ui):
+    # Users upgrade the APK before updating any installed plugins.
+    for key in sorted((baseline or {}).get("plugins", {})):
         identity, abi = key.split("/")
         version = component_versions(current, identity)[abi]
         path = published / plugin_filename(identity, abi, version)
@@ -241,8 +239,13 @@ def reuse_context(root, stage, published, baseline, current, protection, plugins
         if fingerprint != baseline["plugins"][key]["fingerprint"]:
             raise ValueError(f"Published package fingerprint disagrees with baseline: {key}")
         old[key] = manifest
-        if key in prior_ui:
-            check_installed_ui(verifier, manifest, protection)
+        if identity == "ui":
+            check_installed_ui(verifier, manifest, protection, pinned=True)
+        else:
+            try:
+                verifier.check_plugin_compatibility(manifest, protection)
+            except ValueError as error:
+                raise ValueError(f"Host upgrade breaks installed {key} {version}: {error}") from error
     reused, decisions = load_tool("plugin-reuse").select_plugins(protection, candidates, old, eligible, verifier)
     for key in source_inputs.keys() & plugins.keys():
         decisions.setdefault(key, "initial-release" if not baseline else "plugin-inputs-changed")

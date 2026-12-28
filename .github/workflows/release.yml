@@ -12,6 +12,10 @@ on:
         description: '标记为预发布 / Prerelease'
         type: boolean
         default: false
+      verify_only:
+        description: '仅验证构建、增量计划和兼容性，跳过发布与官网同步'
+        type: boolean
+        default: false
       expected_host_version:
         description: '预期 APK versionName（可选，例如 2.0.0，不匹配时停止发布）'
         type: string
@@ -274,6 +278,7 @@ jobs:
           fi
           python3 tools/ci/report-batch.py "${artifacts[@]}"
       - name: Publish release assets
+        if: ${{ !inputs.verify_only }}
         env:
           RELEASE_PRERELEASE: ${{ inputs.prerelease }}
         run: |
@@ -299,12 +304,14 @@ jobs:
             build/mobile-release-plan.json
             build/mobile-release-versions.json
             dist/baseline/state.json
+            dist/releases/*/market-compatibility.json
           if-no-files-found: ignore
       - name: Remove signing material
         if: always()
         run: rm -f -- keystore.properties "$RUNNER_TEMP/koreplay-release.jks"
 
   publish-site:
+    if: ${{ !inputs.verify_only }}
     name: Update public website and version metadata
     needs: [prepare, build]
     runs-on: ubuntu-24.04

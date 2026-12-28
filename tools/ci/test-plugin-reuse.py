@@ -66,7 +66,21 @@ class PluginReuseTests(unittest.TestCase):
         self.assertIn("ijk/armeabi-v7a", reused)
         self.assertEqual(decisions[key], "native-or-asset-content-changed")
 
-    def test_guard_change_reseals_even_when_content_digest_is_identical(self):
+    def test_signed_guard_change_preserves_package_only_on_capable_host(self):
+        market = tool("market-compatibility")
+        key = "ijk/arm64-v8a"
+        self.old[key]["guardSha256"] = "a" * 64
+        self.candidates[key]["guardSha256"] = "b" * 64
+        self.catalog["files"] = [{"path": "lib/arm64-v8a/libmobile_guard.so", "sha256": "a" * 64}]
+        self.assertEqual(market.host_result(verify, self.candidates[key], self.catalog), "incompatible")
+        self.catalog["pluginSystem"]["acceptsSignedGuardChanges"] = True
+        self.catalog["files"][0]["sha256"] = "b" * 64
+        self.assertEqual(market.host_result(verify, self.old[key], self.catalog), "passed")
+        self.assertIn(key, self.choose()[0])
+        self.old[key]["compatibility"]["keyId"] = "c" * 64
+        self.assertNotIn(key, self.choose()[0])
+
+    def test_legacy_guard_change_reseals_even_when_content_digest_is_identical(self):
         key = "ijk/arm64-v8a"
         self.old[key]["guardSha256"] = "a" * 64
         self.candidates[key]["guardSha256"] = "b" * 64

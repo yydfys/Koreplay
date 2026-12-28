@@ -1018,7 +1018,7 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                     versionName: element.versionName, variant: variantName.get(), signerSha256: digest, batchId: batchId,
                     signingCertificate: certificate.encoded.encodeBase64().toString(),
                     abis: abis, capabilities: capabilities, plugins: pluginDescriptors, corePayload: coreDescriptor,
-                    pluginSystem: [schema: 2, hostApi: versions.hostApi, keyId: keyId,
+                    pluginSystem: [schema: 2, hostApi: versions.hostApi, keyId: keyId, acceptsSignedGuardChanges: true,
                         apis: versions.plugins.collectEntries { id, info -> [(id): info.api] },
                         extensionApi: versions.extensionApi,
                         exports: contracts.exports.host, imports: (contracts.imports.host ?: [:]).findAll { !extensions.containsKey(it.key) }],
