@@ -83,14 +83,14 @@ fun SpecialSourceAssignments(
     val guide = if (kind == SpecialKind.Drama) {
         "名称含 [短] 或声明为短剧的源会自动加入。手动归类仅对当前接口生效。"
     } else {
-        "自动识别声明为${kind.label}的源和带 ${kind.marker} 的 /api/ 站点。可手动加入兼容的 HTTP 接口，仅对当前配置生效。"
+        "名称含 ${kind.marker} 或声明为${kind.label}的源会自动加入。支持 T4、爬虫（py/js/jar）及 Node 等站源，手动归类仅对当前配置生效。"
     }
     val keyword = query.trim()
     fun matches(site: SourceBean) = site.name.contains(keyword, ignoreCase = true) ||
         site.key.contains(keyword, ignoreCase = true)
     val visibleAutomatic = automatic.filter(::matches)
     val visibleManual = manual.filter(::matches)
-    val emptyText = if (sites.isEmpty()) "当前接口暂无站源" else "当前接口没有兼容的${kind.label}源"
+    val emptyText = if (sites.isEmpty()) "当前接口暂无站源" else "当前接口没有可用的${kind.label}源"
     val wallpaper by WallpaperStore.state.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
 
