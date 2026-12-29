@@ -1,4 +1,4 @@
-// Koreplay Official Website — Minimal, High-Craft Runtime
+// Koreplay Official Website — Theatrical Cinema Runtime
 // Android open-source repo: ingriddaleusag-dotcom/Koreplay (888 Stars unlocks PC source)
 // Public site & desktop releases repo: ingriddaleusag-dotcom/Koreplay-site
 
@@ -15,15 +15,121 @@ const LINKS = {
   androidIssues: `https://github.com/${ANDROID_REPO}/issues`,
 };
 
+const HERO_FILMS = [
+  {
+    name: "Sintel",
+    logo: "./assets/cinema/logo-sintel.webp",
+    spec: "4K · 10-bit HDR · 杜比视界",
+  },
+  {
+    name: "Charge",
+    logo: "./assets/cinema/logo-charge.webp",
+    spec: "4K · HDR10 · Anime4K 画质增强",
+  },
+  {
+    name: "Tears of Steel",
+    logo: "./assets/cinema/logo-tos.webp",
+    spec: "4K · 蓝光原盘 · AI 双语字幕",
+  },
+  {
+    name: "Spring",
+    logo: "./assets/cinema/logo-spring.webp",
+    spec: "4K · 跨源续播 · Trakt 追更",
+  },
+];
+
+const TMDB_FILMS = [
+  {
+    name: "Sintel",
+    seam: "#230f0a",
+    bg: "./assets/cinema/hero-sintel.webp",
+    poster: "./assets/cinema/p-sintel.webp",
+    logo: "./assets/cinema/logo-sintel.webp",
+    countryGenre: "荷兰　•　奇幻　•　冒险",
+    cert: "PG-13",
+    runtime: "2010 · 14分钟",
+    desc: "孤身踏上旅途的少女辛特尔救下一只受伤幼龙并相依为命；幼龙被巨龙掳走后，她翻越雪山荒漠踏上漫长寻觅之路。",
+    db: "8.6", dbV: "48.2K votes",
+    imdb: "7.5", imdbV: "14.6K votes",
+    trakt: "81", traktV: "3.8K votes",
+    tmdb: "76", tmdbV: "2.1K votes",
+    lb: "3.8", lbV: "9.4K votes",
+    rt: "92", rtV: "184 votes",
+    pop: "89", popV: "6.2K votes",
+    genres: ["奇幻", "冒险", "动作"],
+  },
+  {
+    name: "Charge",
+    seam: "#0c1a24",
+    bg: "./assets/cinema/hero-charge.webp",
+    poster: "./assets/cinema/p-charge.webp",
+    logo: "./assets/cinema/logo-charge.webp",
+    countryGenre: "荷兰　•　科幻　•　动作",
+    cert: "PG-13",
+    runtime: "2022 · 4分钟",
+    desc: "在能源枯竭的近未来废土，年迈的潜行者孤身闯入重兵把守的电池工厂，与巡逻机甲展开分秒必争的生死周旋。",
+    db: "8.2", dbV: "12.4K votes",
+    imdb: "7.3", imdbV: "4.1K votes",
+    trakt: "82", traktV: "1.9K votes",
+    tmdb: "78", tmdbV: "1.4K votes",
+    lb: "3.7", lbV: "5.1K votes",
+    rt: "90", rtV: "96 votes",
+    pop: "86", popV: "3.1K votes",
+    genres: ["科幻", "动作", "短片"],
+  },
+  {
+    name: "Tears of Steel",
+    seam: "#14191f",
+    bg: "./assets/cinema/hero-tos.webp",
+    poster: "./assets/cinema/p-tos.webp",
+    logo: "./assets/cinema/logo-tos.webp",
+    countryGenre: "荷兰　•　科幻　•　剧情",
+    cert: "PG-13",
+    runtime: "2012 · 12分钟",
+    desc: "阿姆斯特丹沦陷于失控机械军团四十年后，幸存的科学家们试图借助一段尘封记忆，改写人类与机械决裂的那一天。",
+    db: "7.8", dbV: "19.5K votes",
+    imdb: "6.4", imdbV: "6.8K votes",
+    trakt: "75", traktV: "2.6K votes",
+    tmdb: "71", tmdbV: "1.9K votes",
+    lb: "3.2", lbV: "4.7K votes",
+    rt: "84", rtV: "112 votes",
+    pop: "80", popV: "2.9K votes",
+    genres: ["科幻", "实拍", "剧情"],
+  },
+  {
+    name: "Spring",
+    seam: "#101c24",
+    bg: "./assets/cinema/hero-spring.webp",
+    poster: "./assets/cinema/p-spring.webp",
+    logo: "./assets/cinema/logo-spring.webp",
+    countryGenre: "荷兰　•　动画　•　奇幻",
+    cert: "G",
+    runtime: "2019 · 8分钟",
+    desc: "牧羊少女春与忠犬穿过终年迷雾笼罩的山谷，面对沉睡的远古巨灵，用约定唤醒冰封大地的下一个春天。",
+    db: "8.7", dbV: "31.0K votes",
+    imdb: "7.7", imdbV: "8.9K votes",
+    trakt: "86", traktV: "4.2K votes",
+    tmdb: "82", tmdbV: "2.4K votes",
+    lb: "4.0", lbV: "11.2K votes",
+    rt: "95", rtV: "208 votes",
+    pop: "93", popV: "7.5K votes",
+    genres: ["动画", "奇幻", "治愈"],
+  },
+];
+
 const PLUGINS_META = {
   ui: { name: "界面插件", kind: "ui", desc: "主界面模块；仅本体时以文件管理模式启动" },
-  media3: { name: "Media3 播放器", kind: "player", desc: "基于 ExoPlayer 与杜比视界组件，首选内核" },
+  media3: { name: "Media3 播放器", kind: "player", desc: "基于 ExoPlayer 与杜比视界组件，短剧与听书首选内核" },
   ijk: { name: "IJK 播放器", kind: "player", desc: "基于 IjkPlayer，适合补充特殊格式兼容" },
   java: { name: "Java 运行时", kind: "runtime", desc: "运行 JAR 爬虫等 Java 接口扩展" },
   quickjs: { name: "QuickJS 运行时", kind: "runtime", desc: "轻量级 JavaScript 脚本接口运行环境" },
-  python: { name: "Python 运行时", kind: "runtime", desc: "运行 Python 编写的自定义站源" },
+  python: { name: "Python 运行时", kind: "runtime", desc: "运行 Python 3.10 编写的自定义站源" },
   node: { name: "Node.js 运行时", kind: "runtime", desc: "支持 index.js.md5 接口与本地 Node 项目" },
   zhuiju: { name: "追剧扩展", kind: "extension", desc: "推荐、追更周历、剧评与 Trakt 双向同步" },
+  novel: { name: "小说扩展", kind: "extension", desc: "仿真翻页、3D 实木书架、TTS 朗读与分章离线下载" },
+  comic: { name: "漫画扩展", kind: "extension", desc: "条漫与横屏双页页漫、并发预取与整话离线缓存" },
+  audio: { name: "听书扩展", kind: "extension", desc: "黑胶沉浸播放页、跨页面悬浮条与音频离线下载" },
+  nodeprojects: { name: "Node.js 项目管理器", kind: "extension", desc: "导入本地项目、安装依赖、进程托管与实时日志" },
 };
 
 const GROUPS = [
@@ -48,6 +154,12 @@ const EXP_GROUPS = {
   ],
 };
 
+const READING_NOTES = {
+  novel: "支持仿真 3D 卷页、覆盖、平移与上下滚动翻页，提供 3D 实木书架、字体与背景定制、系统 TTS 朗读及分章离线下载。",
+  comic: "支持条漫与横屏双页阅读、双指无级缩放、下一话预热及并发预取，自动透传章节请求头与代理配置。",
+  audio: "提供黑胶沉浸播放页与跨页面悬浮播放条，支持后台播放、倍速控制、定时关闭、断点续听与离线缓存。",
+};
+
 const ABI_KEY = "koreplay.abi";
 const STAR_CACHE_PREFIX = "koreplay.star.";
 const PC_CACHE_KEY = "koreplay.pub.pc.v1";
@@ -66,7 +178,7 @@ const store = {
       const raw = localStorage.getItem(key);
       if (!raw) return null;
       const obj = JSON.parse(raw);
-      if (!obj || Date.now() - obj.ts > maxAge) return null;
+      if (!obj || (maxAge != null && Date.now() - obj.ts > maxAge)) return null;
       return obj.data;
     } catch (_) {
       return null;
@@ -148,17 +260,28 @@ function el(tag, attrs, ...children) {
 }
 
 /* ==========================================================================
-   Navigation & Scroll Reveal
+   Adaptive Navigation (Dark Cinema → White Gallery) & Reveals
    ========================================================================== */
 
 function initNav() {
   const nav = document.getElementById("site-nav");
   const btn = document.getElementById("menu-btn");
   const menu = document.getElementById("mobile-menu");
+  const lightStart = document.getElementById("experience");
+  const darkEnd = document.querySelector(".closing-poster");
 
-  const onScroll = () => nav?.classList.toggle("is-scrolled", window.scrollY > 12);
+  const onScroll = () => {
+    if (!nav) return;
+    nav.classList.toggle("is-scrolled", window.scrollY > 18);
+    if (lightStart && darkEnd) {
+      const top = lightStart.getBoundingClientRect().top;
+      const endTop = darkEnd.getBoundingClientRect().top;
+      nav.classList.toggle("is-light", top <= 56 && endTop > 56);
+    }
+  };
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
 
   if (btn && menu) {
     const toggle = (open) => {
@@ -182,7 +305,7 @@ function initNav() {
           pairs.forEach((p) => p.a.classList.toggle("is-active", p.sec === entry.target));
         }
       },
-      { rootMargin: "-35% 0px -55% 0px" },
+      { rootMargin: "-32% 0px -56% 0px" },
     );
     pairs.forEach((p) => spy.observe(p.sec));
   }
@@ -197,9 +320,17 @@ function revealIn(root) {
 function initReveals() {
   const nodes = [...document.querySelectorAll(".reveal")];
   if (reducedMotion() || !("IntersectionObserver" in window)) {
+    document.body.classList.add("is-ready");
     nodes.forEach((n) => n.classList.add("is-visible"));
     return;
   }
+
+  // Trigger Hero staggered entrance on next paint
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => document.body.classList.add("is-ready"));
+  });
+
+  // Infuse-style visible-in-viewport fade-up trigger (fires inside viewport so the dissolve is clearly felt)
   const io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -208,238 +339,202 @@ function initReveals() {
         io.unobserve(entry.target);
       }
     },
-    { threshold: 0.01, rootMargin: "0px 0px 80px 0px" },
+    { threshold: 0.06, rootMargin: "0px 0px -72px 0px" },
   );
   nodes.forEach((n) => io.observe(n));
 
-  // Ensure anchor jumps reveal target section immediately with no dim flash
+  // Ensure elements scrolled past on fast scroll or anchor jumps never remain hidden
+  const revealPassed = () => {
+    for (const n of nodes) {
+      if (n.classList.contains("is-visible")) continue;
+      const r = n.getBoundingClientRect();
+      if (r.top < window.innerHeight - 50) {
+        n.classList.add("is-visible");
+        io.unobserve(n);
+      }
+    }
+  };
+  window.addEventListener("scroll", revealPassed, { passive: true });
+  setTimeout(revealPassed, 120);
+
   document.querySelectorAll('a[href^="#"]').forEach((a) => {
     a.addEventListener("click", () => {
       const id = a.getAttribute("href");
       if (id && id.length > 1) revealIn(document.querySelector(id));
+      setTimeout(revealPassed, 260);
     });
   });
 }
 
 /* ==========================================================================
-   Optical Liquid Glass Cinema Canvas (Hero Centerpiece)
-   Refracts Koreplay's authentic Cobalt / Vermilion / Amber light spectrum
-   through an interactive floating optical glass capsule lens.
+   Cinematic Hero Scroll Dissolve (Apple TV × Infuse Smooth Fade-Out)
    ========================================================================== */
 
-function initOpticsCanvas() {
-  const frame = document.getElementById("cinema-frame");
-  const canvas = document.getElementById("optics-canvas");
-  if (!frame || !canvas) return;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+function initHeroScrollFade() {
+  if (reducedMotion()) return;
+  const hero = document.getElementById("top");
+  const backdrop = hero?.querySelector(".hero-backdrop");
+  const fg = document.getElementById("hero-foreground");
+  if (!hero || !backdrop || !fg) return;
 
-  let w = 0;
-  let h = 0;
-  let dpr = 1;
   let raf = 0;
-  let visible = true;
-  let hovering = false;
+  const update = () => {
+    raf = 0;
+    const h = hero.offsetHeight || 800;
+    const progress = Math.min(1, Math.max(0, window.scrollY / (h * 0.78)));
+    backdrop.style.opacity = String((1 - progress * 0.68).toFixed(3));
+    backdrop.style.transform = `scale(${(1 + progress * 0.055).toFixed(4)})`;
+    fg.style.opacity = String((1 - progress * 0.92).toFixed(3));
+    fg.style.transform = `translate3d(0, ${(-progress * 34).toFixed(1)}px, 0)`;
+  };
 
-  const lens = { x: 0.5, y: 0.48, tx: 0.5, ty: 0.48 };
-
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = rect.width;
-    h = rect.height;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function roundedRectPath(c, x, y, rw, rh, r) {
-    const rad = Math.min(r, rw / 2, rh / 2);
-    c.beginPath();
-    c.moveTo(x + rad, y);
-    c.arcTo(x + rw, y, x + rw, y + rh, rad);
-    c.arcTo(x + rw, y + rh, x, y + rh, rad);
-    c.arcTo(x, y + rh, x, y, rad);
-    c.arcTo(x, y, x + rw, y, rad);
-    c.closePath();
-  }
-
-  function drawScene(c, t, scale = 1, offsetX = 0, offsetY = 0) {
-    c.save();
-    c.translate(w / 2 + offsetX, h / 2 + offsetY);
-    c.scale(scale, scale);
-    c.translate(-w / 2, -h / 2);
-
-    // Pure cinema black field
-    c.fillStyle = "#000000";
-    c.fillRect(-w * 0.25, -h * 0.25, w * 1.5, h * 1.5);
-
-    // Subtle precision optical light bands inspired by Koreplay's 3-element mark
-    const ribbons = [
-      { cx: w * 0.36 + Math.sin(t * 0.7) * 55, cy: h * 0.44 + Math.cos(t * 0.5) * 28, rx: w * 0.36, color: "rgba(36, 71, 255, 0.78)" },
-      { cx: w * 0.62 + Math.cos(t * 0.6) * 50, cy: h * 0.42 + Math.sin(t * 0.65) * 32, rx: w * 0.28, color: "rgba(243, 82, 50, 0.54)" },
-      { cx: w * 0.52 + Math.sin(t * 0.45 + 1.6) * 65, cy: h * 0.56 + Math.cos(t * 0.55) * 22, rx: w * 0.26, color: "rgba(245, 183, 24, 0.42)" },
-    ];
-
-    c.globalCompositeOperation = "screen";
-    for (const r of ribbons) {
-      const grad = c.createRadialGradient(r.cx, r.cy, 0, r.cx, r.cy, r.rx);
-      grad.addColorStop(0, r.color);
-      grad.addColorStop(0.5, r.color.replace(/[\d.]+\)$/, "0.14)"));
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      c.fillStyle = grad;
-      c.fillRect(-w * 0.2, -h * 0.2, w * 1.4, h * 1.4);
-    }
-
-    // Razor-sharp optical calibration lines (dramatically distorted inside the glass lens)
-    c.globalCompositeOperation = "source-over";
-    c.strokeStyle = "rgba(255, 255, 255, 0.11)";
-    c.lineWidth = 1;
-    const count = 9;
-    for (let i = 0; i < count; i++) {
-      const y = h * (0.2 + (i / (count - 1)) * 0.58);
-      c.beginPath();
-      for (let x = 0; x <= w; x += 28) {
-        const wave = Math.sin(x * 0.0055 + t * 0.9 + i * 0.45) * (10 + i * 1.4);
-        if (x === 0) c.moveTo(x, y + wave);
-        else c.lineTo(x, y + wave);
-      }
-      c.stroke();
-    }
-
-    // Crisp central geometric Koreplay-inspired light planes
-    c.fillStyle = "rgba(255, 255, 255, 0.06)";
-    roundedRectPath(c, w * 0.28, h * 0.28, w * 0.44, h * 0.42, 20);
-    c.fill();
-    c.strokeStyle = "rgba(255, 255, 255, 0.14)";
-    c.stroke();
-
-    c.restore();
-  }
-
-  function render(ms) {
-    const t = ms * 0.00075;
-    const isNarrow = w < 540;
-    if (!hovering) {
-      lens.tx = 0.5 + Math.sin(t * 0.72) * (isNarrow ? 0.08 : 0.17);
-      lens.ty = (isNarrow ? 0.34 : 0.45) + Math.cos(t * 0.56) * (isNarrow ? 0.04 : 0.07);
-    }
-    lens.x += (lens.tx - lens.x) * 0.08;
-    lens.y += (lens.ty - lens.y) * 0.08;
-
-    // 1. Draw unrefracted cinema background
-    drawScene(ctx, t, 1, 0, 0);
-
-    // 2. Optical Liquid Glass Capsule Lens (magnified & refracted core + RGB chromatic rim)
-    const lw = isNarrow ? Math.min(w * 0.74, 240) : Math.min(w * 0.42, 340);
-    const lh = isNarrow ? 76 : Math.min(h * 0.32, 130);
-    const lx = lens.x * w - lw / 2;
-    const ly = lens.y * h - lh / 2;
-    const lr = lh / 2;
-
-    // Subtle elevation shadow beneath glass lens
-    ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-    ctx.shadowBlur = 38;
-    ctx.shadowOffsetY = 18;
-    ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
-    roundedRectPath(ctx, lx, ly, lw, lh, lr);
-    ctx.fill();
-    ctx.restore();
-
-    // Clipped refracted interior (magnified 1.18x + slight optical shift)
-    ctx.save();
-    roundedRectPath(ctx, lx, ly, lw, lh, lr);
-    ctx.clip();
-
-    const shiftX = (0.5 - lens.x) * 34;
-    const shiftY = (0.5 - lens.y) * 24;
-    drawScene(ctx, t, 1.18, shiftX, shiftY);
-
-    // Subtle frosted luminous glass glaze inside lens
-    const glaze = ctx.createLinearGradient(lx, ly, lx, ly + lh);
-    glaze.addColorStop(0, "rgba(255, 255, 255, 0.18)");
-    glaze.addColorStop(0.28, "rgba(255, 255, 255, 0.04)");
-    glaze.addColorStop(0.75, "rgba(255, 255, 255, 0.02)");
-    glaze.addColorStop(1, "rgba(255, 255, 255, 0.12)");
-    ctx.fillStyle = glaze;
-    ctx.fillRect(lx, ly, lw, lh);
-
-    // Internal chromatic dispersion edge (Cobalt left, Vermilion/Amber right)
-    const disp = ctx.createLinearGradient(lx, ly, lx + lw, ly + lh);
-    disp.addColorStop(0, "rgba(88, 128, 255, 0.24)");
-    disp.addColorStop(0.22, "rgba(255, 255, 255, 0)");
-    disp.addColorStop(0.78, "rgba(255, 255, 255, 0)");
-    disp.addColorStop(1, "rgba(255, 118, 72, 0.22)");
-    ctx.strokeStyle = disp;
-    ctx.lineWidth = 6;
-    roundedRectPath(ctx, lx + 2, ly + 2, lw - 4, lh - 4, lr - 2);
-    ctx.stroke();
-
-    // Clean minimal lens inner label
-    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-    ctx.font = isNarrow
-      ? '600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif'
-      : '600 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(isNarrow ? "Liquid Glass · 实时折射" : "Optical Liquid Glass · SDF 实时折射", lx + lw / 2, ly + lh / 2);
-
-    ctx.restore();
-
-    // Specular outer glass rim
-    ctx.save();
-    const rim = ctx.createLinearGradient(lx, ly, lx + lw, ly + lh);
-    rim.addColorStop(0, "rgba(255, 255, 255, 0.62)");
-    rim.addColorStop(0.35, "rgba(180, 205, 255, 0.22)");
-    rim.addColorStop(0.7, "rgba(255, 255, 255, 0.14)");
-    rim.addColorStop(1, "rgba(255, 210, 150, 0.44)");
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 1.25;
-    roundedRectPath(ctx, lx, ly, lw, lh, lr);
-    ctx.stroke();
-    ctx.restore();
-
-    if (visible && !reducedMotion()) {
-      raf = requestAnimationFrame(render);
-    }
-  }
-
-  resize();
-  window.addEventListener("resize", resize, { passive: true });
-
-  frame.addEventListener("pointermove", (e) => {
-    const rect = frame.getBoundingClientRect();
-    hovering = true;
-    lens.tx = Math.min(0.84, Math.max(0.16, (e.clientX - rect.left) / rect.width));
-    lens.ty = Math.min(0.74, Math.max(0.24, (e.clientY - rect.top) / rect.height));
-  });
-  frame.addEventListener("pointerleave", () => {
-    hovering = false;
-  });
-
-  if (reducedMotion()) {
-    render(0);
-    return;
-  }
-
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      visible = entries[0]?.isIntersecting ?? true;
-      if (visible && !raf) raf = requestAnimationFrame(render);
-      else if (!visible && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
-    });
-    io.observe(frame);
-  }
-  raf = requestAnimationFrame(render);
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    },
+    { passive: true },
+  );
 }
 
 /* ==========================================================================
-   3. Experience Gallery (Real Screenshots + Isolated Interactive Trakt)
+   Interactive Multi-Device TMDB Detail Showcase
+   ========================================================================== */
+
+function initTmdbShowcase() {
+  const stage = document.getElementById("tmdb-stage");
+  const tabs = [...document.querySelectorAll("[data-tmdb-pick]")];
+  if (!stage || !tabs.length) return;
+
+  let switchTimer = 0;
+
+  function applyFilm(idx) {
+    const film = TMDB_FILMS[idx];
+    if (!film) return;
+
+    tabs.forEach((b, i) => {
+      const on = i === idx;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+
+    stage.style.setProperty("--seam", film.seam);
+    stage.classList.add("is-switching");
+    clearTimeout(switchTimer);
+    switchTimer = setTimeout(() => {
+      stage.querySelectorAll(".tm-sync-bg").forEach((img) => { img.src = film.bg; });
+      stage.querySelectorAll(".tm-sync-poster").forEach((img) => { img.src = film.poster; });
+      stage.querySelectorAll(".tm-sync-logo").forEach((img) => { img.src = film.logo; img.alt = film.name; });
+      stage.querySelectorAll(".tm-sync-country-genre").forEach((el) => { el.textContent = film.countryGenre; });
+      stage.querySelectorAll(".tm-sync-cert").forEach((el) => { el.textContent = film.cert; });
+      stage.querySelectorAll(".tm-sync-runtime").forEach((el) => { el.textContent = film.runtime; });
+      stage.querySelectorAll(".tm-sync-desc").forEach((el) => { el.textContent = film.desc; });
+      stage.querySelectorAll(".tm-sync-db").forEach((el) => { el.textContent = film.db; });
+      stage.querySelectorAll(".tm-sync-db-v").forEach((el) => { el.textContent = el.closest(".kt-portrait") ? film.dbV.replace(" votes", "") : film.dbV; });
+      stage.querySelectorAll(".tm-sync-imdb").forEach((el) => { el.textContent = film.imdb; });
+      stage.querySelectorAll(".tm-sync-imdb-v").forEach((el) => { el.textContent = el.closest(".kt-portrait") ? film.imdbV.replace(" votes", "") : film.imdbV; });
+      stage.querySelectorAll(".tm-sync-trakt").forEach((el) => { el.innerHTML = `${film.trakt}<span>%</span>`; });
+      stage.querySelectorAll(".tm-sync-trakt-v").forEach((el) => { el.textContent = el.closest(".kt-portrait") ? film.traktV.replace(" votes", "") : film.traktV; });
+      stage.querySelectorAll(".tm-sync-tmdb").forEach((el) => { el.innerHTML = `${film.tmdb}<span>%</span>`; });
+      stage.querySelectorAll(".tm-sync-tmdb-v").forEach((el) => { el.textContent = el.closest(".kt-portrait") ? film.tmdbV.replace(" votes", "") : film.tmdbV; });
+      stage.querySelectorAll(".tm-sync-lb").forEach((el) => { el.textContent = film.lb; });
+      stage.querySelectorAll(".tm-sync-lb-v").forEach((el) => { el.textContent = film.lbV; });
+      stage.querySelectorAll(".tm-sync-rt").forEach((el) => { el.innerHTML = `${film.rt}<span>%</span>`; });
+      stage.querySelectorAll(".tm-sync-rt-v").forEach((el) => { el.textContent = el.closest(".kt-portrait") ? film.rtV.replace(" votes", "") : film.rtV; });
+      stage.querySelectorAll(".tm-sync-pop").forEach((el) => { el.innerHTML = `${film.pop}<span>%</span>`; });
+      stage.querySelectorAll(".tm-sync-pop-v").forEach((el) => { el.textContent = film.popV; });
+      stage.querySelectorAll(".tm-sync-g1").forEach((el) => { el.textContent = film.genres[0] || ""; });
+      stage.querySelectorAll(".tm-sync-g2").forEach((el) => { el.textContent = film.genres[1] || ""; });
+      stage.querySelectorAll(".tm-sync-g3").forEach((el) => { el.textContent = film.genres[2] || ""; });
+      stage.classList.remove("is-switching");
+    }, 180);
+  }
+
+  tabs.forEach((b) => b.addEventListener("click", () => applyFilm(Number(b.dataset.tmdbPick || 0))));
+}
+
+/* ==========================================================================
+   Full-Bleed Hero Key-Art Switcher
+   ========================================================================== */
+
+function initHeroReel() {
+  const slides = [...document.querySelectorAll("[data-hero-slide]")];
+  const picks = [...document.querySelectorAll("[data-hero-pick]")];
+  const logo = document.getElementById("hero-film-logo");
+  const spec = document.getElementById("hero-film-spec");
+  if (!slides.length || !picks.length) return;
+
+  let current = 0;
+  let timer = 0;
+
+  function show(idx) {
+    current = (idx + HERO_FILMS.length) % HERO_FILMS.length;
+    const film = HERO_FILMS[current];
+
+    slides.forEach((s, i) => s.classList.toggle("is-active", i === current));
+    picks.forEach((b, i) => {
+      const on = i === current;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+
+    if (logo && film) {
+      logo.classList.add("is-fade");
+      setTimeout(() => {
+        logo.src = film.logo;
+        logo.alt = film.name;
+        logo.classList.remove("is-fade");
+      }, 150);
+    }
+    if (spec && film) spec.textContent = film.spec;
+  }
+
+  function startAuto() {
+    if (reducedMotion()) return;
+    clearInterval(timer);
+    timer = setInterval(() => show(current + 1), 6800);
+  }
+
+  picks.forEach((b) => {
+    b.addEventListener("click", () => {
+      show(Number(b.dataset.heroPick || 0));
+      startAuto();
+    });
+  });
+
+  startAuto();
+}
+
+/* ==========================================================================
+   Interactive 3-Mode Reading & Audio Showcase
+   ========================================================================== */
+
+function initReadingModes() {
+  const btns = [...document.querySelectorAll("[data-read-mode]")];
+  const panels = [...document.querySelectorAll("[data-read-panel]")];
+  const note = document.getElementById("read-mode-note");
+  if (!btns.length) return;
+
+  function select(mode) {
+    btns.forEach((b) => {
+      const on = b.dataset.readMode === mode;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    panels.forEach((p) => {
+      p.hidden = p.dataset.readPanel !== mode;
+    });
+    if (note && READING_NOTES[mode]) {
+      note.textContent = READING_NOTES[mode];
+    }
+  }
+
+  btns.forEach((b) => b.addEventListener("click", () => select(b.dataset.readMode)));
+  select("novel");
+}
+
+/* ==========================================================================
+   Real Android Screenshots + Interactive Trakt Demo
    ========================================================================== */
 
 function initExperience() {
@@ -651,7 +746,7 @@ function initExperience() {
 }
 
 /* ==========================================================================
-   4. Unified Download Center (Strictly Public Repository Koreplay-site)
+   Unified Download Center
    ========================================================================== */
 
 function selectDownloadTab(tab) {
@@ -681,7 +776,7 @@ function initDownloadUI() {
   const heroRel = document.getElementById("hero-release-btn");
   if (heroRel) {
     heroRel.href = isAndroid ? LINKS.androidLatestRelease : LINKS.pcReleases;
-    heroRel.textContent = isAndroid ? "Android 发布页" : "前往发布页";
+    heroRel.textContent = isAndroid ? "Android 发行版" : "查看发行版";
   }
 
   selectDownloadTab(isAndroid ? "android" : "desktop");
@@ -723,7 +818,6 @@ function initDownloadUI() {
 
 function applyPublicDesktopAssets(releases) {
   if (!Array.isArray(releases)) return;
-  // Find the newest public release in Koreplay-site that contains desktop assets
   const pcRel = releases.find((r) =>
     Array.isArray(r.assets) && r.assets.some((a) => /-(windows-x64|macos-arm64|macos-x64|linux-x64)\./i.test(a.name || "")),
   );
@@ -782,7 +876,7 @@ async function loadPublicReleases() {
       applyPublicDesktopAssets(data);
     }
   } catch (_) {
-    // Silent fallback: all links already point cleanly to Koreplay-site/releases
+    // Silent fallback
   }
 }
 
@@ -878,7 +972,7 @@ async function loadAndroidManifest() {
 
     if (host) {
       if (hostMeta) hostMeta.textContent = `v${host.version} · ${formatSize(host.size)} · ARM64 / ARM32 通用`;
-      if (heroMeta) heroMeta.textContent = `Windows · macOS · Linux · Android v${host.version}`;
+      if (heroMeta) heroMeta.textContent = `支持 Windows · macOS · Linux · Android v${host.version} · AGPL-3.0 开源`;
       if (hostSha && host.sha256) {
         hostSha.hidden = false;
         hostSha.textContent = `SHA-256 ${host.sha256.slice(0, 10)}…`;
@@ -895,15 +989,15 @@ async function loadAndroidManifest() {
 }
 
 /* ==========================================================================
-   Live Public Repository Stars (Shields.io + GitHub API Race)
+   Live Public Repository Stars (GitHub API + Shields.io + Stale Cache)
    ========================================================================== */
 
 async function fetchStars(repo) {
-  const cached = store.getJson(STAR_CACHE_PREFIX + repo, 60 * 1000);
-  if (cached && typeof cached.count === "number") return cached;
+  const fresh = store.getJson(STAR_CACHE_PREFIX + repo, 10 * 60 * 1000);
+  if (fresh && typeof fresh.count === "number") return fresh;
 
-  // Prefer GitHub REST API for exact integer stargazers_count; fall back to Shields.io
-  // only when the visitor's IP hits GitHub's unauthenticated rate limit.
+  const stale = store.getJson(STAR_CACHE_PREFIX + repo, null);
+
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}`, {
       headers: { Accept: "application/vnd.github+json" },
@@ -918,22 +1012,31 @@ async function fetchStars(repo) {
       }
     }
   } catch (_) {
-    // Fall through to Shields.io live mirror
+    // Fall through
   }
 
-  const res = await fetch(`https://img.shields.io/github/stars/${repo}.json`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  const raw = String(data?.value ?? data?.message ?? "").trim();
-  const m = raw.toLowerCase().replace(/,/g, "").match(/^([\d.]+)\s*([km])?$/);
-  if (!m) throw new Error("Invalid star payload");
-  const suffix = m[2];
-  const mul = suffix === "m" ? 1e6 : suffix === "k" ? 1e3 : 1;
-  const count = Math.round(Number(m[1]) * mul);
-  const exact = !suffix;
-  const result = { count, exact, display: exact ? count.toLocaleString("zh-CN") : `${raw}+` };
-  store.setJson(STAR_CACHE_PREFIX + repo, result);
-  return result;
+  try {
+    const res = await fetch(`https://img.shields.io/github/stars/${repo}.json`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const raw = String(data?.value ?? data?.message ?? "").trim();
+      const m = raw.toLowerCase().replace(/,/g, "").match(/^([\d.]+)\s*([km])?$/);
+      if (m) {
+        const suffix = m[2];
+        const mul = suffix === "m" ? 1e6 : suffix === "k" ? 1e3 : 1;
+        const count = Math.round(Number(m[1]) * mul);
+        const exact = !suffix;
+        const result = { count, exact, display: exact ? count.toLocaleString("zh-CN") : `${raw}+` };
+        store.setJson(STAR_CACHE_PREFIX + repo, result);
+        return result;
+      }
+    }
+  } catch (_) {
+    // Fall through
+  }
+
+  if (stale && typeof stale.count === "number") return stale;
+  throw new Error("Unable to fetch stars");
 }
 
 function updateStarStrip(starData) {
@@ -952,14 +1055,14 @@ function updateStarStrip(starData) {
   if (countEl) countEl.textContent = `${display} / ${PC_UNLOCK_GOAL}`;
 
   if (unlocked) {
-    if (textEl) textEl.innerHTML = "已达成 <strong>888 Star</strong> · PC 端源码开源已解锁";
+    if (textEl) textEl.innerHTML = "已达成 <strong>888 Star</strong> · PC 端源码现已开放";
     if (linkEl) linkEl.textContent = "查看源码仓库";
   } else {
     const left = PC_UNLOCK_GOAL - count;
     if (textEl) {
-      textEl.innerHTML = `Android 端已开源 · 源码仓库满 <strong>${PC_UNLOCK_GOAL} Star</strong> 解锁 PC 端开源（还差 ${left.toLocaleString("zh-CN")}）`;
+      textEl.innerHTML = `Android 端已开源 · 满 <strong>${PC_UNLOCK_GOAL} Star</strong> 开放 PC 端源码（还差 ${left.toLocaleString("zh-CN")}）`;
     }
-    if (linkEl) linkEl.textContent = "点亮 Star";
+    if (linkEl) linkEl.textContent = "前往 Star";
   }
 }
 
@@ -996,7 +1099,10 @@ function initStars() {
 function boot() {
   initNav();
   initReveals();
-  initOpticsCanvas();
+  initHeroScrollFade();
+  initHeroReel();
+  initTmdbShowcase();
+  initReadingModes();
   initExperience();
   initDownloadUI();
 

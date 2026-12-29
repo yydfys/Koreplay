@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbfbfd">
-  <meta name="description" content="Koreplay 是跨平台原生媒体客户端，兼容 TVBox 配置。Android 端已按 AGPL-3.0 开源，源码仓库满 888 Star 解锁 PC 端开源。">
-  <meta property="og:title" content="Koreplay — 原生跨平台媒体客户端（Android 已开源）">
-  <meta property="og:description" content="兼容 TVBox 配置的跨平台原生媒体客户端，支持 Windows、macOS、Linux 与 Android。Android 源码仓库满 888 Star 解锁 PC 端开源。">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Koreplay 是面向 Windows、macOS、Linux 与 Android 的全平台原生媒体客户端，兼容 TVBox 配置与多种脚本源，集 4K HDR 播放、直播、短剧、小说、漫画与听书于一体。">
+  <meta property="og:title" content="Koreplay — 你的全平台私人影院">
+  <meta property="og:description" content="面向 Windows、macOS、Linux 与 Android 的原生媒体客户端，兼容 TVBox 配置与开放插件生态，Android 端已基于 AGPL-3.0 协议开源。">
   <meta property="og:image" content="./assets/koreplay-app.png">
   <meta property="og:type" content="website">
-  <title>Koreplay</title>
+  <title>Koreplay — 你的全平台私人影院</title>
   <link rel="icon" href="./assets/koreplay-app.png" type="image/png">
   <link rel="apple-touch-icon" href="./assets/koreplay-app.png">
   <link rel="stylesheet" href="./styles.css">
@@ -18,7 +18,7 @@
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
 
-  <!-- Global Navigation -->
+  <!-- ==================== GLOBAL STICKY NAV ==================== -->
   <header class="nav" id="site-nav">
     <div class="wrap nav-inner">
       <a class="brand" href="#top" aria-label="Koreplay 首页">
@@ -27,25 +27,32 @@
       </a>
 
       <nav class="nav-links" aria-label="主导航">
-        <a href="#clients">双端</a>
-        <a href="#experience">体验</a>
+        <a href="#wall">海报墙</a>
+        <a href="#tmdb">TMDB 详情</a>
+        <a href="#cinema">画质与字幕</a>
+        <a href="#reading">阅读与听书</a>
+        <a href="#experience">实机界面</a>
         <a href="#download">下载</a>
-        <a href="#opensource">生态</a>
+        <a href="#opensource">开源</a>
       </nav>
 
       <div class="nav-right">
         <a class="nav-gh" href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">GitHub</a>
-        <a class="btn btn-sm btn-solid" href="#download">下载</a>
+        <a class="btn btn-sm btn-nav-cta" href="#download">免费下载</a>
         <button class="menu-btn" type="button" id="menu-btn" aria-label="菜单" aria-expanded="false" aria-controls="mobile-menu">
           <span></span><span></span>
         </button>
       </div>
     </div>
     <div class="mobile-menu" id="mobile-menu" hidden>
-      <a href="#clients">双端原生</a>
-      <a href="#experience">核心体验</a>
+      <a href="#wall">海报墙</a>
+      <a href="#tmdb">TMDB 详情页</a>
+      <a href="#cinema">画质与字幕</a>
+      <a href="#reading">阅读与听书</a>
+      <a href="#experience">实机界面与追更</a>
+      <a href="#specs">技术规格</a>
       <a href="#download">下载与校验</a>
-      <a href="#opensource">开源与反馈</a>
+      <a href="#opensource">开源生态</a>
       <a href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">Android 源码仓库</a>
       <a href="./trakt/">Trakt 接入说明</a>
       <a href="./privacy/">隐私政策</a>
@@ -53,145 +60,607 @@
   </header>
 
   <main id="main">
-    <!-- Top Milestone Bar: 888 Stars to Unlock PC Source -->
-    <div class="star-strip" id="star-strip" role="region" aria-label="开源进度提示">
-      <div class="wrap star-strip-inner">
-        <svg class="star-ico" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.5L10 14.42 5.06 17l.94-5.5-4-3.9 5.53-.8L10 1.8z"/></svg>
-        <span class="star-strip-text" id="star-strip-text">Android 端已开源 · 源码仓库满 <strong>888 Star</strong> 解锁 PC 端开源</span>
-        <span class="star-progress-wrap" aria-label="当前 Star 进度">
-          <span class="star-meter" aria-hidden="true"><i id="star-strip-fill" style="width:0%"></i></span>
-          <span class="star-count" id="star-strip-count">— / 888</span>
-        </span>
-        <a class="star-cta" id="star-strip-link" href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">点亮 Star</a>
+    <!-- ==================== 1. FULL-BLEED CINEMA HERO ==================== -->
+    <section class="cinema-hero" id="top" aria-labelledby="hero-title">
+      <!-- Edge-to-Edge Live Switchable 2K Film Backdrop -->
+      <div class="hero-backdrop" aria-hidden="true">
+        <img class="hero-slide is-active" data-hero-slide="0" src="./assets/cinema/hero-sintel.webp" alt="" fetchpriority="high">
+        <img class="hero-slide" data-hero-slide="1" src="./assets/cinema/hero-charge.webp" alt="" loading="lazy">
+        <img class="hero-slide" data-hero-slide="2" src="./assets/cinema/hero-tos.webp" alt="" loading="lazy">
+        <img class="hero-slide" data-hero-slide="3" src="./assets/cinema/hero-spring.webp" alt="" loading="lazy">
+        <div class="hero-vignette"></div>
       </div>
-    </div>
 
-    <!-- ==================== 1. HERO ==================== -->
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="wrap hero-head">
-        <img class="hero-icon reveal" src="./assets/koreplay-app.png" alt="Koreplay" width="68" height="68">
-        <h1 class="hero-title reveal" id="hero-title">原生影院，全平台统一。</h1>
-        <p class="hero-sub reveal">跨平台媒体客户端，兼容 TVBox 配置。<br class="br-pc">支持 Windows、macOS、Linux 与 Android。</p>
+      <div class="wrap hero-grid" id="hero-foreground">
+        <div class="hero-copy">
+          <!-- Integrated Dark-Glass 888-Star Milestone Pill -->
+          <div class="star-pill hero-enter" style="--d:0ms" id="star-strip" role="region" aria-label="开源进度提示">
+            <span class="star-pill-lead">
+              <svg class="star-ico" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.5L10 14.42 5.06 17l.94-5.5-4-3.9 5.53-.8L10 1.8z"/></svg>
+              <span id="star-strip-text">Android 端已开源 · 满 <strong>888 Star</strong> 开放 PC 端源码</span>
+            </span>
+            <span class="star-progress-wrap">
+              <span class="star-meter" aria-hidden="true"><i id="star-strip-fill" style="width:0%"></i></span>
+              <span class="star-count" id="star-strip-count">— / 888</span>
+              <a class="star-cta" id="star-strip-link" href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">前往 Star</a>
+            </span>
+          </div>
 
-        <div class="hero-actions reveal">
-          <a class="btn btn-lg btn-solid" href="#download" id="hero-dl-btn">
-            <span id="hero-dl-label">下载 Koreplay</span>
-          </a>
-          <a class="btn btn-lg btn-outline" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer" id="hero-release-btn">前往发布页</a>
+          <h1 class="hero-title hero-enter" style="--d:90ms" id="hero-title">你的全平台私人影院。</h1>
+
+          <p class="hero-sub hero-enter" style="--d:170ms">
+            为 Windows、macOS、Linux 与 Android 原生构建。兼容 TVBox 配置与多种脚本源，集点播、直播、短剧、小说、漫画与听书于一体。
+          </p>
+
+          <div class="hero-actions hero-enter" style="--d:250ms">
+            <a class="btn btn-lg btn-white" href="#download" id="hero-dl-btn">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9.5m0 0l3.5-3.5M10 12.5L6.5 9M4 15.5h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="hero-dl-label">下载 Koreplay</span>
+            </a>
+            <a class="btn btn-lg btn-glass" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer" id="hero-release-btn">查看发行版</a>
+          </div>
+
+          <p class="hero-meta hero-enter" style="--d:320ms" id="hero-meta">支持 Windows · macOS · Linux · Android 8.0+ · AGPL-3.0 开源</p>
         </div>
 
-        <p class="hero-meta reveal" id="hero-meta">Windows · macOS · Linux · Android 8.0+</p>
+        <!-- Bottom-Right Official Film Logo + Interactive 4-Film Key-Art Switcher -->
+        <div class="hero-reel hero-enter" style="--d:220ms" aria-label="切换大片演示画面">
+          <div class="reel-now">
+            <img class="reel-logo" id="hero-film-logo" src="./assets/cinema/logo-sintel.webp" alt="Sintel">
+            <p class="reel-spec" id="hero-film-spec">4K · 10-bit HDR · 杜比视界</p>
+          </div>
+          <div class="reel-thumbs" role="tablist" aria-label="选择银幕展示剧照">
+            <button class="reel-thumb is-active" type="button" role="tab" aria-selected="true" data-hero-pick="0" aria-label="切换至 Sintel">
+              <img src="./assets/cinema/hero-sintel.webp" alt="">
+              <span>Sintel</span>
+            </button>
+            <button class="reel-thumb" type="button" role="tab" aria-selected="false" data-hero-pick="1" aria-label="切换至 Charge">
+              <img src="./assets/cinema/hero-charge.webp" alt="">
+              <span>Charge</span>
+            </button>
+            <button class="reel-thumb" type="button" role="tab" aria-selected="false" data-hero-pick="2" aria-label="切换至 Tears of Steel">
+              <img src="./assets/cinema/hero-tos.webp" alt="">
+              <span>Tears of Steel</span>
+            </button>
+            <button class="reel-thumb" type="button" role="tab" aria-selected="false" data-hero-pick="3" aria-label="切换至 Spring">
+              <img src="./assets/cinema/hero-spring.webp" alt="">
+              <span>Spring</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. FULL-BLEED THEATRICAL POSTER WALL ==================== -->
+    <section class="wall-band" id="wall" aria-labelledby="wall-title">
+      <div class="wrap wall-head reveal">
+        <p class="eyebrow eyebrow-light">MEDIA LIBRARY</p>
+        <h2 id="wall-title">你的片库，自成一面海报墙。</h2>
+        <p>
+          支持导入 TVBox 配置、各类脚本源与直播订阅。接入 TMDB 后自动整理高清海报、剧照与演职员信息，切换片源也能自动续接播放进度。
+        </p>
       </div>
 
-      <!-- Optical Liquid Glass Interactive Cinema Frame -->
-      <div class="wrap reveal">
-        <div class="cinema-frame" id="cinema-frame">
-          <canvas class="optics-canvas" id="optics-canvas" aria-hidden="true"></canvas>
+      <!-- Edge-to-Edge Dual-Row Official Theatrical Poster Wall -->
+      <div class="poster-wall" aria-label="电影海报墙视觉展示">
+        <div class="poster-track track-left">
+          <div class="poster-set">
+            <figure class="poster-card"><img src="./assets/cinema/p-charge.webp" alt="Charge" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-singularity.webp" alt="Singularity" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-sintel.webp" alt="Sintel" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-tos.webp" alt="Tears of Steel" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-agent327.webp" alt="Agent 327" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-sprite.webp" alt="Sprite Fright" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-spring.webp" alt="Spring" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-overgrown.webp" alt="Overgrown" loading="lazy" decoding="async"></figure>
+          </div>
+          <div class="poster-set" aria-hidden="true">
+            <figure class="poster-card"><img src="./assets/cinema/p-charge.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-singularity.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-sintel.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-tos.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-agent327.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-sprite.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-spring.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-overgrown.webp" alt="" loading="lazy" decoding="async"></figure>
+          </div>
+        </div>
 
-          <div class="cinema-overlay">
-            <div class="cinema-top">
-              <span class="cinema-brand">Koreplay Optical Pipeline</span>
-              <span class="cinema-hint">移动指针体验实时光学折射</span>
+        <div class="poster-track track-right">
+          <div class="poster-set">
+            <figure class="poster-card"><img src="./assets/cinema/p-wingit.webp" alt="Wing It!" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-cowboi.webp" alt="Cowboi" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-coffeerun.webp" alt="Coffee Run" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-hero.webp" alt="Hero" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-cosmos.webp" alt="Cosmos Laundromat" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-dweebs.webp" alt="The Daily Dweebs" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-caminandes.webp" alt="Caminandes: Llamigos" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-elephants.webp" alt="Elephants Dream" loading="lazy" decoding="async"></figure>
+          </div>
+          <div class="poster-set" aria-hidden="true">
+            <figure class="poster-card"><img src="./assets/cinema/p-wingit.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-cowboi.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-coffeerun.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-hero.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-cosmos.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-dweebs.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-caminandes.webp" alt="" loading="lazy" decoding="async"></figure>
+            <figure class="poster-card"><img src="./assets/cinema/p-elephants.webp" alt="" loading="lazy" decoding="async"></figure>
+          </div>
+        </div>
+      </div>
+
+      <!-- Native Platform Strip -->
+      <div class="wrap">
+        <div class="plat-bar reveal">
+          <div class="plat-note">
+            <strong>全平台原生体验，打开即流畅。</strong>
+            <span>覆盖 Windows、macOS、Linux 与 Android 手机平板；移动端通用本体仅约 12 MB，核心组件按需装配。</span>
+          </div>
+          <div class="plat-links">
+            <a href="#download" data-jump-dl="desktop">Windows</a>
+            <a href="#download" data-jump-dl="desktop">macOS</a>
+            <a href="#download" data-jump-dl="desktop">Linux</a>
+            <a href="#download" data-jump-dl="android">Android 手机 / 平板</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2.5 KOREPLAY REAL TMDB DETAIL SHOWCASE (TmdbStyle2Page) ==================== -->
+    <section class="tmdb-band" id="tmdb" aria-labelledby="tmdb-title">
+      <div class="wrap">
+        <div class="sec-head sec-head-dark reveal">
+          <p class="eyebrow eyebrow-light">TMDB DETAIL</p>
+          <h2 id="tmdb-title">每一部片，都有院线级的详情页。</h2>
+          <p>自动匹配高清海报与官方片名 Logo，提取封面底色无缝延展整页；聚合豆瓣、IMDb、Trakt、TMDB、Letterboxd 与烂番茄多平台评分，横竖屏皆可从容浏览。</p>
+        </div>
+
+        <div class="tmdb-tabs reveal" role="tablist" aria-label="切换展示影片">
+          <button class="tmdb-tab is-active" type="button" role="tab" aria-selected="true" data-tmdb-pick="0">Sintel</button>
+          <button class="tmdb-tab" type="button" role="tab" aria-selected="false" data-tmdb-pick="1">Charge</button>
+          <button class="tmdb-tab" type="button" role="tab" aria-selected="false" data-tmdb-pick="2">Tears of Steel</button>
+          <button class="tmdb-tab" type="button" role="tab" aria-selected="false" data-tmdb-pick="3">Spring</button>
+        </div>
+
+        <!-- Faithful Koreplay TmdbStyle2Page: Landscape (Tablet / Foldable / Desktop) + Portrait (Phone) -->
+        <div class="k-tmdb-pair reveal reveal-lg" id="tmdb-stage" style="--seam:#230f0a" aria-label="Koreplay 横屏与竖屏 TMDB 详情页展示">
+          <div class="tmdb-glow" aria-hidden="true"></div>
+
+          <!-- Left: Koreplay Landscape TmdbStyle2Page -->
+          <div class="kt-device kt-landscape" aria-hidden="true">
+            <div class="kt-screen kt-land-screen">
+              <!-- Top Floating Circular Glass Nav -->
+              <div class="kt-top-nav">
+                <span class="kt-circle-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </span>
+                <div class="kt-top-right">
+                  <span class="kt-circle-btn" title="预告片">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                  <span class="kt-circle-btn" title="收藏">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Hero Backdrop + Dynamic Seam Horizontal/Vertical Gradients -->
+              <div class="kt-land-hero">
+                <img class="kt-hero-img tm-sync-bg" src="./assets/cinema/hero-sintel.webp" alt="">
+                <div class="kt-land-grad"></div>
+
+                <!-- Right-Edge 3-Dot Glass Pager Capsule -->
+                <div class="kt-pager-pill">
+                  <i class="is-on"></i><i></i><i></i>
+                </div>
+
+                <!-- Left-Aligned Info Column -->
+                <div class="kt-land-info tm-sync-fade">
+                  <img class="kt-logo tm-sync-logo" src="./assets/cinema/logo-sintel.webp" alt="">
+                  <div class="kt-meta-row">
+                    <span class="tm-sync-country-genre">荷兰　•　奇幻　•　冒险</span>
+                    <span class="kt-cert tm-sync-cert">PG-13</span>
+                  </div>
+                  <p class="kt-runtime tm-sync-runtime">2010 · 14分钟</p>
+                  <p class="kt-overview tm-sync-desc">孤身踏上旅途的少女辛特尔救下一只受伤幼龙并相依为命；幼龙被巨龙掳走后，她翻越雪山荒漠踏上漫长寻觅之路。</p>
+
+                  <!-- Real 7-Platform Koreplay Rating Row (Douban + Real tmdb-rating-marks.png Sprite) -->
+                  <div class="kt-ratings">
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><span class="rk-db">豆</span><b class="tm-sync-db">8.6</b></div>
+                      <small class="tm-sync-db-v">48.2K votes</small>
+                    </div>
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><i class="rm rm-imdb"></i><b class="tm-sync-imdb">7.5</b></div>
+                      <small class="tm-sync-imdb-v">14.6K votes</small>
+                    </div>
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><i class="rm rm-trakt"></i><b class="tm-sync-trakt">81<span>%</span></b></div>
+                      <small class="tm-sync-trakt-v">3.8K votes</small>
+                    </div>
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><i class="rm rm-tmdb"></i><b class="tm-sync-tmdb">76<span>%</span></b></div>
+                      <small class="tm-sync-tmdb-v">2.1K votes</small>
+                    </div>
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><i class="rm rm-lb"></i><b class="tm-sync-lb">3.8</b></div>
+                      <small class="tm-sync-lb-v">9.4K votes</small>
+                    </div>
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><i class="rm rm-rt"></i><b class="tm-sync-rt">92<span>%</span></b></div>
+                      <small class="tm-sync-rt-v">184 votes</small>
+                    </div>
+                    <div class="kt-rate-col">
+                      <div class="kt-rate-top"><i class="rm rm-pop"></i><b class="tm-sync-pop">89<span>%</span></b></div>
+                      <small class="tm-sync-pop-v">6.2K votes</small>
+                    </div>
+                  </div>
+
+                  <!-- Exact Style2HeroActions: Crisp Vector Icons Matching TmdbStyle2Page.kt -->
+                  <div class="kt-actions">
+                    <span class="kt-play-cap">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                      播放
+                    </span>
+                    <div class="kt-seg-cap">
+                      <span title="搜索站源"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M21 21l-5-5"/></svg></span>
+                      <i></i>
+                      <span title="编辑匹配"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l12-12 4 4-12 12H4zM14 6l4 4"/></svg></span>
+                      <i></i>
+                      <span title="选集"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h2m4 0h10M4 12h2m4 0h10M4 17h2m4 0h10"/></svg></span>
+                      <i></i>
+                      <span title="追更"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3v6m8-6v6M4 11h16m-11 5 2 2 4-4"/></svg></span>
+                      <i></i>
+                      <span title="剧评"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H8l-5 4zM7 8h10M7 12h7"/></svg></span>
+                      <i></i>
+                      <span title="切换剧照"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v5h-5M19.4 9a8 8 0 1 0 .2 6"/></svg></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Below Hero Fold: "团队" + "类型" -->
+              <div class="kt-land-body">
+                <div class="kt-sec-row">
+                  <span class="kt-sec-title">团队</span>
+                  <div class="kt-genre-chips">
+                    <span class="tm-sync-g1">奇幻</span>
+                    <span class="tm-sync-g2">冒险</span>
+                    <span class="tm-sync-g3">动作</span>
+                  </div>
+                </div>
+                <div class="kt-people-row">
+                  <div class="kt-person">
+                    <img src="./assets/cinema/cast-6.webp" alt="" loading="lazy">
+                    <b>Halina Reijn</b>
+                    <small>Sintel</small>
+                    <em>演员</em>
+                  </div>
+                  <div class="kt-person">
+                    <img src="./assets/cinema/cast-1.webp" alt="" loading="lazy">
+                    <b>Thom Hoffman</b>
+                    <small>Shaman</small>
+                    <em>演员</em>
+                  </div>
+                  <div class="kt-person">
+                    <img src="./assets/cinema/cast-2.webp" alt="" loading="lazy">
+                    <b>Colin Levy</b>
+                    <small>Director</small>
+                    <em>导演</em>
+                  </div>
+                  <div class="kt-person">
+                    <img src="./assets/cinema/cast-3.webp" alt="" loading="lazy">
+                    <b>Ton Roosendaal</b>
+                    <small>Producer</small>
+                    <em>制片</em>
+                  </div>
+                  <div class="kt-person">
+                    <img src="./assets/cinema/cast-4.webp" alt="" loading="lazy">
+                    <b>Jan Morgenstern</b>
+                    <small>Music</small>
+                    <em>配乐</em>
+                  </div>
+                </div>
+              </div>
             </div>
+          </div>
 
-            <div class="cinema-bottom">
-              <dl class="cinema-specs">
-                <div>
-                  <dt>桌面端</dt>
-                  <dd>Qt 6 · Rust · libmpv</dd>
+          <!-- Right: Koreplay Portrait TmdbStyle2Page (Android Phone) -->
+          <div class="kt-device kt-portrait" aria-hidden="true">
+            <div class="kt-phone-notch"></div>
+            <div class="kt-screen kt-port-screen">
+              <!-- Top Floating Circular Glass Nav -->
+              <div class="kt-top-nav kt-top-nav-sm">
+                <span class="kt-circle-btn kt-c-sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </span>
+                <div class="kt-top-right">
+                  <span class="kt-circle-btn kt-c-sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                  <span class="kt-circle-btn kt-c-sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </span>
                 </div>
-                <div>
-                  <dt>画质管线</dt>
-                  <dd>10-bit HDR · Dolby Vision · GPU 超分</dd>
+              </div>
+
+              <!-- Portrait Poster Top + Dynamic Seam Bottom Fade -->
+              <div class="kt-port-hero">
+                <img class="kt-port-img tm-sync-poster" src="./assets/cinema/p-sintel.webp" alt="">
+                <div class="kt-port-grad"></div>
+                <div class="kt-pager-pill kt-pager-sm">
+                  <i class="is-on"></i><i></i><i></i>
                 </div>
-                <div>
-                  <dt>移动端</dt>
-                  <dd>Kotlin · Jetpack Compose · 按需插件</dd>
+              </div>
+
+              <!-- Centered Info Column (Portrait Order: Logo -> Meta -> Actions -> Runtime -> Overview -> Ratings -> 团队) -->
+              <div class="kt-port-body tm-sync-fade">
+                <img class="kt-port-logo tm-sync-logo" src="./assets/cinema/logo-sintel.webp" alt="">
+                <div class="kt-meta-row kt-meta-center">
+                  <span class="tm-sync-country-genre">荷兰　•　奇幻　•　冒险</span>
+                  <span class="kt-cert tm-sync-cert">PG-13</span>
                 </div>
-              </dl>
+
+                <div class="kt-actions kt-actions-center">
+                  <span class="kt-play-cap kt-play-sm">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    播放
+                  </span>
+                  <div class="kt-seg-cap kt-seg-sm">
+                    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M21 21l-5-5"/></svg></span>
+                    <i></i>
+                    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l12-12 4 4-12 12H4zM14 6l4 4"/></svg></span>
+                    <i></i>
+                    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v5h-5M19.4 9a8 8 0 1 0 .2 6"/></svg></span>
+                  </div>
+                </div>
+
+                <p class="kt-runtime kt-center tm-sync-runtime">2010 · 14分钟</p>
+                <p class="kt-overview kt-port-ov tm-sync-desc">孤身踏上旅途的少女辛特尔救下一只受伤幼龙并相依为命；幼龙被巨龙掳走后，她翻越雪山荒漠踏上漫长寻觅之路。</p>
+
+                <div class="kt-ratings kt-ratings-center">
+                  <div class="kt-rate-col">
+                    <div class="kt-rate-top"><span class="rk-db">豆</span><b class="tm-sync-db">8.6</b></div>
+                    <small class="tm-sync-db-v">48.2K</small>
+                  </div>
+                  <div class="kt-rate-col">
+                    <div class="kt-rate-top"><i class="rm rm-imdb"></i><b class="tm-sync-imdb">7.5</b></div>
+                    <small class="tm-sync-imdb-v">14.6K</small>
+                  </div>
+                  <div class="kt-rate-col">
+                    <div class="kt-rate-top"><i class="rm rm-trakt"></i><b class="tm-sync-trakt">81<span>%</span></b></div>
+                    <small class="tm-sync-trakt-v">3.8K</small>
+                  </div>
+                  <div class="kt-rate-col">
+                    <div class="kt-rate-top"><i class="rm rm-tmdb"></i><b class="tm-sync-tmdb">76<span>%</span></b></div>
+                    <small class="tm-sync-tmdb-v">2.1K</small>
+                  </div>
+                  <div class="kt-rate-col">
+                    <div class="kt-rate-top"><i class="rm rm-rt"></i><b class="tm-sync-rt">92<span>%</span></b></div>
+                    <small class="tm-sync-rt-v">184</small>
+                  </div>
+                </div>
+
+                <span class="kt-sec-title kt-sec-sm">团队</span>
+                <div class="kt-port-people">
+                  <div class="kt-person kt-p-sm"><img src="./assets/cinema/cast-6.webp" alt="" loading="lazy"><b>Halina</b></div>
+                  <div class="kt-person kt-p-sm"><img src="./assets/cinema/cast-1.webp" alt="" loading="lazy"><b>Thom</b></div>
+                  <div class="kt-person kt-p-sm"><img src="./assets/cinema/cast-2.webp" alt="" loading="lazy"><b>Colin</b></div>
+                  <div class="kt-person kt-p-sm"><img src="./assets/cinema/cast-3.webp" alt="" loading="lazy"><b>Ton</b></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 2. DUAL CLIENTS ==================== -->
-    <section class="band band-pearl" id="clients" aria-labelledby="clients-title">
+    <!-- ==================== 3. CINEMASCOPE PLAYER & THREE BIG POSTER SHOWCASES ==================== -->
+    <section class="cinema-band" id="cinema" aria-labelledby="cinema-title">
       <div class="wrap">
-        <div class="sec-head reveal">
-          <h2 id="clients-title">桌面与移动，各自原生。</h2>
-          <p>不为省事套壳网页。两套客户端分别贴合平台底层能力构建，共享配置格式、首页主题与追更体系。</p>
+        <div class="sec-head sec-head-dark reveal">
+          <p class="eyebrow eyebrow-light">CINEMA PLAYBACK</p>
+          <h2 id="cinema-title">高规格解码，<br>还原每一帧细节。</h2>
         </div>
 
-        <div class="client-grid">
-          <!-- PC -->
-          <article class="client-card reveal">
-            <div class="client-head">
-              <h3>Koreplay PC</h3>
-              <span class="client-os">Windows · macOS · Linux</span>
+        <!-- Giant 21:9 CinemaScope Live-Action Frame -->
+        <figure class="scope-stage reveal">
+          <div class="scope-frame">
+            <img src="./assets/cinema/hero-tos.webp" alt="Koreplay 4K HDR 播放与 AI 双语字幕画面示意" loading="lazy">
+            <div class="scope-shade"></div>
+
+            <div class="scope-top">
+              <span class="scope-title">Tears of Steel</span>
+              <div class="scope-badges">
+                <span>4K</span>
+                <span>10-bit HDR</span>
+                <span>Dolby Vision</span>
+                <span>Anime4K</span>
+              </div>
             </div>
-            <p class="client-desc">基于 Qt 6 (C++20 / QML)、Rust 与 libmpv。视频帧与 GLSL 光学液态玻璃在同一图形管线合成，独立 Rust 核心进程接管高并发检索与代理，内置按需回收的脚本池。</p>
 
-            <dl class="spec-list">
-              <div>
-                <dt>播放引擎</dt>
-                <dd>libmpv + libplacebo，支持 10-bit HDR、杜比视界与蓝光 ISO</dd>
-              </div>
-              <div>
-                <dt>画质增强</dt>
-                <dd>内置 Anime4K、FSR EASU、CAS 实时着色器超分</dd>
-              </div>
-              <div>
-                <dt>系统集成</dt>
-                <dd>DPAPI / Keychain / Secret Service 安全托管凭据</dd>
-              </div>
-            </dl>
+            <div class="scope-danmaku" aria-hidden="true">
+              <span class="sdm sdm-1">这一段的配乐和镜头调度太绝了</span>
+              <span class="sdm sdm-2">光影层次好通透</span>
+            </div>
 
-            <div class="client-foot">
-              <a class="link-arrow" href="#download" data-jump-dl="desktop">下载桌面版</a>
-              <a class="link-muted" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">发布页</a>
+            <div class="scope-subs" aria-hidden="true">
+              <strong>我们不能把这座城留给失控的机器。</strong>
+              <small>We can't leave this city to machines we no longer control.</small>
+            </div>
+
+            <div class="scope-osd" aria-hidden="true">
+              <div class="scope-bar"><i style="width:44%"></i></div>
+              <div class="scope-ctrl">
+                <div class="scope-left">
+                  <span>❚❚</span>
+                  <small>05:24 / 12:14</small>
+                </div>
+                <div class="scope-right">
+                  <span>AI 字幕 · 中英</span>
+                  <span>分级弹幕</span>
+                  <span>站内小窗</span>
+                  <span>1.0×</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+        <!-- Clean 3-Column Feature Rail (No Fake Boxes) -->
+        <div class="cinema-pillars">
+          <div class="pillar reveal" style="--rd:0ms">
+            <h3>影院级画质与硬解</h3>
+            <p>支持 4K、10-bit HDR、杜比视界与蓝光原盘播放，搭配 Anime4K / FSR 实时画质增强，高码率片源依然流畅顺滑。</p>
+          </div>
+          <div class="pillar reveal" style="--rd:110ms">
+            <h3>自动换源与站内小窗</h3>
+            <p>当前线路卡顿或失效时自动切换备用源并续播；退出详情页可缩入可拖动、可缩放的悬浮小窗，边逛片库边看。</p>
+          </div>
+          <div class="pillar reveal" style="--rd:220ms">
+            <h3>AI 字幕与自由弹幕</h3>
+            <p>外挂字幕实时 AI 翻译，无字幕生肉也可语音识别生成字幕；弹幕支持分区控制、渐变描边与自定义字体。</p>
+          </div>
+        </div>
+
+        <!-- 3 Tall Theatrical Poster Cards -->
+        <div class="trio-posters">
+          <article class="poster-feature reveal" style="--rd:0ms">
+            <img src="./assets/cinema/p-agent327.webp" alt="液态玻璃与首页定制" loading="lazy">
+            <div class="pf-scrim"></div>
+            <div class="pf-body">
+              <span class="pf-tag">INTERFACE &amp; DIY</span>
+              <h3>液态玻璃与首页定制</h3>
+              <p>液态玻璃、磨砂与纯色底部导航随心切换，支持壁纸动态取色、百变 Emby 通透皮肤，还能用 <code>.rfwtxt</code> 自由编排专属首页。</p>
             </div>
           </article>
 
-          <!-- Android -->
-          <article class="client-card reveal">
-            <div class="client-head">
-              <h3>Koreplay Android</h3>
-              <span class="client-os">Android 8.0+ 手机与平板</span>
+          <article class="poster-feature reveal" style="--rd:120ms">
+            <img src="./assets/cinema/p-sprite.webp" alt="智能跳过与网盘检测" loading="lazy">
+            <div class="pf-scrim"></div>
+            <div class="pf-body">
+              <span class="pf-tag">SMART EXPERIENCE</span>
+              <h3>智能跳过与网盘检测</h3>
+              <p>自动记忆或识别片头片尾并倒计时跳过，下一集提前静默缓冲；选集时自动检查夸克、阿里、百度等分享链接是否有效。</p>
             </div>
-            <p class="client-desc">使用 Kotlin 与 Jetpack Compose 构建。通用本体仅约 12 MB 且不分架构，界面、播放器、脚本运行时与扩展功能全部拆为独立签名插件，按需装配、各自更新。</p>
+          </article>
 
-            <dl class="spec-list">
-              <div>
-                <dt>播放内核</dt>
-                <dd>Media3（ExoPlayer + 杜比视界）与 IJK 按需切换</dd>
-              </div>
-              <div>
-                <dt>脚本扩展</dt>
-                <dd>独立安装 Java、QuickJS、Python 与 Node.js 运行时</dd>
-              </div>
-              <div>
-                <dt>插件市场</dt>
-                <dd>粘贴官方 JSON 地址即可在线装配、更新与签名校验</dd>
-              </div>
-            </dl>
-
-            <div class="client-foot">
-              <a class="link-arrow" href="#download" data-jump-dl="android">下载移动版</a>
-              <a class="link-muted" href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">开源仓库</a>
-              <a class="link-muted" href="https://github.com/ingriddaleusag-dotcom/koreplay-plugin-sdk" target="_blank" rel="noreferrer">插件 SDK</a>
+          <article class="poster-feature reveal" style="--rd:240ms">
+            <img src="./assets/cinema/p-singularity.webp" alt="按需装配与开放扩展" loading="lazy">
+            <div class="pf-scrim"></div>
+            <div class="pf-body">
+              <span class="pf-tag">OPEN ECOSYSTEM</span>
+              <h3>按需装配与开放扩展</h3>
+              <p>界面、播放内核与脚本运行时全部独立按需安装，保持轻巧；原生支持导入 <code>.vpm</code> 模块，轻松扩展更多玩法。</p>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 3. EXPERIENCE & REAL SCREENS (PURE BLACK) ==================== -->
-    <section class="band band-black" id="experience" aria-labelledby="exp-title">
+    <!-- ==================== 4. READING & AUDIOBOOK STAGE (REAL STUDIO ART) ==================== -->
+    <section class="reading-band" id="reading" aria-labelledby="reading-title">
       <div class="wrap">
-        <div class="sec-head sec-head-dark reveal">
-          <h2 id="exp-title">克制的细节，真实的界面。</h2>
-          <p>外观、解码、弹幕、缓存与追更同步，右侧为实机界面截图与本地交互演示。</p>
+        <div class="reading-head reveal">
+          <div>
+            <p class="eyebrow eyebrow-light">READING &amp; AUDIO</p>
+            <h2 id="reading-title">影视之外，<br>阅读与听书同样出色。</h2>
+            <p>
+              把你常看的短剧、小说、漫画与听书源收进同一个客户端，翻页阅读、双页看漫、后台听书样样顺手，也支持整本与单话离线缓存。
+            </p>
+          </div>
+          <div class="mode-pills" role="tablist" aria-label="切换阅读与听书形态">
+            <button class="mode-pill is-active" type="button" role="tab" aria-selected="true" data-read-mode="novel">小说 · 3D 书架</button>
+            <button class="mode-pill" type="button" role="tab" aria-selected="false" data-read-mode="comic">漫画 · 条漫/双页</button>
+            <button class="mode-pill" type="button" role="tab" aria-selected="false" data-read-mode="audio">听书 · 黑胶播放</button>
+          </div>
+        </div>
+
+        <div class="reading-stage reveal" id="reading-stage">
+          <!-- Novel Panel: Real Painterly Art Covers + Crisp Editorial Reading Spread -->
+          <div class="rs-panel" data-read-panel="novel">
+            <div class="rs-novel">
+              <div class="rs-shelf-side">
+                <img class="rs-bg" src="./assets/cinema/card-overgrown.webp" alt="" loading="lazy">
+                <div class="rs-bg-scrim"></div>
+                <div class="rs-shelf-inner">
+                  <span class="rs-kicker">3D 实木书架 · 分章离线缓存</span>
+                  <div class="rs-covers">
+                    <figure><img src="./assets/cinema/p-spring.webp" alt="Spring" loading="lazy"><figcaption>读至 68%</figcaption></figure>
+                    <figure><img src="./assets/cinema/p-overgrown.webp" alt="Overgrown" loading="lazy"><figcaption>第 142 章</figcaption></figure>
+                    <figure><img src="./assets/cinema/p-coffeerun.webp" alt="Coffee Run" loading="lazy"><figcaption>已缓存</figcaption></figure>
+                  </div>
+                </div>
+              </div>
+              <div class="rs-paper-side">
+                <span class="paper-ch">第三十六章 · 山谷暮色</span>
+                <p>黄昏沿着石阶慢慢沉了下来，远处山岚渐散，风从林梢掠过，把案头摊开的书页轻轻掀起一角。</p>
+                <p>灯火亮起的时候，屋檐下已经听不见白日的喧闹。翻过这一页，长夜才刚刚开始。</p>
+                <div class="paper-meta">
+                  <span>仿真 3D 翻页 · 自定义字库</span>
+                  <span>TTS 朗读 · 分章离线</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comic Panel: Real 2D Hand-Drawn Art Spread (Hero & Cowboi) -->
+          <div class="rs-panel" data-read-panel="comic" hidden>
+            <div class="rs-comic">
+              <div class="rs-comic-top">
+                <span>支持条漫与横屏双页并排 · 双指无级缩放</span>
+                <span>多页并发预取 · 完整透传请求头</span>
+              </div>
+              <div class="rs-comic-spread">
+                <figure><img src="./assets/cinema/card-hero.webp" alt="Hero 2D 漫画双页预览"><span>P.12</span></figure>
+                <figure><img src="./assets/cinema/card-cowboi.webp" alt="Cowboi 2D 漫画双页预览"><span>P.13</span></figure>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audio Panel: Real Moody Cinema Backdrop + Realistic Vinyl Disc -->
+          <div class="rs-panel" data-read-panel="audio" hidden>
+            <div class="rs-audio">
+              <img class="rs-bg" src="./assets/cinema/card-overgrown.webp" alt="">
+              <div class="rs-bg-scrim rs-bg-scrim-strong"></div>
+              <div class="rs-audio-inner">
+                <div class="vinyl-disc">
+                  <div class="vinyl-label">
+                    <img src="./assets/cinema/p-coffeerun.webp" alt="有声专辑封面">
+                  </div>
+                </div>
+                <div class="vinyl-copy">
+                  <span class="rs-kicker">黑胶播放 · 跨页悬浮续播</span>
+                  <h3>戴上耳机，切页也不中断。</h3>
+                  <p>黑胶唱片沉浸播放界面配合全局悬浮条，支持后台续播、倍速调节、定时关闭、断点记忆与音频离线缓存。</p>
+                  <div class="vinyl-bar"><i style="width:58%"></i></div>
+                  <div class="vinyl-ctrl">
+                    <span>-15s</span>
+                    <span class="v-play">❚❚</span>
+                    <span>+15s</span>
+                    <span>1.25×</span>
+                    <span>定时 30m</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="reading-footnote" id="read-mode-note">
+          支持仿真 3D 卷页、覆盖、平移与上下滚动翻页，提供 3D 实木书架、字体与背景定制、系统 TTS 朗读及分章离线下载。
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 5. PURE WHITE GALLERY: REAL ANDROID SCREENS & TRAKT ==================== -->
+    <section class="band band-white" id="experience" aria-labelledby="exp-title">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">INTERFACE &amp; TRAKT</p>
+          <h2 id="exp-title">简洁直观，<br>追更井然有序。</h2>
+          <p>随手定制界面外观与播放偏好，或在追更周历里跟进每周新集与 Trakt 观看记录。</p>
         </div>
 
         <div class="exp-layout">
@@ -199,38 +668,38 @@
             <button class="exp-tab is-active" type="button" role="tab" aria-selected="true" data-exp="appearance">
               <span class="exp-num">01</span>
               <span class="exp-body">
-                <strong>外观与导航</strong>
-                <small>现代与经典风格、壁纸取色、7 套底部导航预设与跨端 .rfwtxt 首页 DIY。</small>
+                <strong>主题外观与液态导航</strong>
+                <small>现代与经典双界面风格，支持壁纸动态取色、7 套底部导航预设与通透液态玻璃效果。</small>
               </span>
             </button>
 
             <button class="exp-tab" type="button" role="tab" aria-selected="false" data-exp="playback">
               <span class="exp-num">02</span>
               <span class="exp-body">
-                <strong>解码与弹幕</strong>
-                <small>硬件加速、杜比视界、跳过片头片尾，以及支持导入 TTF / OTF 字体的自定义弹幕。</small>
+                <strong>解码设置与弹幕外观</strong>
+                <small>细粒度控制自动换源、站内小窗与 AI 字幕，自由调整弹幕分区、描边与自定义字体。</small>
               </span>
             </button>
 
             <button class="exp-tab" type="button" role="tab" aria-selected="false" data-exp="storage">
               <span class="exp-num">03</span>
               <span class="exp-body">
-                <strong>存储与备份</strong>
-                <small>6 类缓存占比分析、智能清理自动保护配置，支持本地导出与 WebDAV 定时同步。</small>
+                <strong>存储分析与配置备份</strong>
+                <small>清晰统计各类缓存并安全清理，支持特殊源归类、本地配置导出与 WebDAV 定时备份。</small>
               </span>
             </button>
 
             <button class="exp-tab" type="button" role="tab" aria-selected="false" data-exp="trakt" id="trakt-tab-btn">
               <span class="exp-num">04</span>
               <span class="exp-body">
-                <strong>追更周历与 Trakt</strong>
-                <small>按本机时区查看排期，匹配剧集播放至 85% 或播完时自动标记已看，支持离线队列同步。</small>
+                <strong>追更周历与 Trakt 同步</strong>
+                <small>按本地时区呈现本周更新，播至 85%、完播或跳过片尾自动标记已看，离线记录联网后自动补同步。</small>
               </span>
             </button>
           </div>
 
           <div class="exp-stage" id="exp-stage">
-            <!-- Screen Panels (Real Screenshots) -->
+            <!-- Real Android Screenshots -->
             <div class="stage-phone-wrap" id="exp-phone-panel">
               <div class="sub-pills" id="exp-sub-pills"></div>
               <div class="phone-shell">
@@ -239,10 +708,10 @@
                   <img id="exp-screen-img" src="./assets/screens/appearance.webp" alt="Koreplay 主题与外观真实界面截图">
                 </div>
               </div>
-              <p class="stage-caption" id="exp-caption">真实运行截图 · 可在屏幕内上下滚动浏览</p>
+              <p class="stage-caption" id="exp-caption">滑动屏幕浏览更多细节</p>
             </div>
 
-            <!-- Interactive Trakt Panel (Cleanly Isolated) -->
+            <!-- Interactive Trakt Demo (Preserves ?trakt=week & ?trakt=card) -->
             <div class="stage-trakt-wrap" id="trakt" hidden>
               <div class="trakt-box">
                 <div class="trakt-head">
@@ -284,13 +753,63 @@
       </div>
     </section>
 
-    <!-- ==================== 4. DOWNLOAD & VERIFY ==================== -->
+    <!-- ==================== 6. TECHNICAL SPECIFICATIONS ==================== -->
+    <section class="band band-pearl" id="specs" aria-labelledby="specs-title">
+      <div class="wrap">
+        <div class="specs-card reveal">
+          <div class="specs-head">
+            <div>
+              <p class="eyebrow">TECHNICAL SPECIFICATIONS</p>
+              <h2 id="specs-title">技术规格</h2>
+            </div>
+            <span>桌面端与移动端完整能力与兼容清单</span>
+          </div>
+          <dl class="specs-table">
+            <div>
+              <dt>桌面端平台</dt>
+              <dd>Windows 10 / 11 (x64 安装版与便携版)、macOS (Apple Silicon / Intel DMG)、Linux (Ubuntu 24.04+ x64 DEB)</dd>
+            </div>
+            <div>
+              <dt>移动端平台</dt>
+              <dd>Android 8.0 及以上手机与平板；通用本体（约 12 MB）+ ARM64 (<code>arm64-v8a</code>) / ARM32 (<code>armeabi-v7a</code>) 独立签名插件</dd>
+            </div>
+            <div>
+              <dt>视频与画质</dt>
+              <dd>libmpv + libplacebo、Media3 (ExoPlayer) + 杜比视界、IJK；10-bit HDR、蓝光 ISO、D3D11VA / VideoToolbox / VA-API / NVDEC、Anime4K / FSR / CAS 实时超分</dd>
+            </div>
+            <div>
+              <dt>播放体验</dt>
+              <dd>点播失败自动换源（线路切换 + 跨站搜源续播）、跨区域站内小窗、跨站源共享播放记录、智能跳过片头片尾、下集预加载、网盘分享有效性检测、DLNA 投屏</dd>
+            </div>
+            <div>
+              <dt>字幕与弹幕</dt>
+              <dd>SRT、ASS、VTT、内封字幕；AI 外挂字幕翻译与无字幕语音识别；滚动/顶部/底部/逆向弹幕独立控制，支持渐变描边与自定义 TTF / OTF 字体</dd>
+            </div>
+            <div>
+              <dt>配置与脚本源</dt>
+              <dd>TVBox 配置（T0 XML、T1 JSON、T3 JAR / JavaScript / Python 3.10、T4 HTTP）、Node.js (<code>index.js.md5</code>) 与本地项目管理、直播订阅与 EPG、DoH</dd>
+            </div>
+            <div>
+              <dt>阅读与听书</dt>
+              <dd>小说（<code>novel://</code> / 仿真 3D 翻页 / 3D 书架 / TTS / 离线缓存）、漫画（<code>pics://</code> / 条漫与横屏双页 / 请求头透传）、听书（黑胶沉浸页 / 悬浮条 / 离线下载）</dd>
+            </div>
+            <div>
+              <dt>定制、扩展与同步</dt>
+              <dd>液态玻璃/磨砂/纯色底部导航、百变 Emby 通透皮肤、<code>.rfwtxt</code> 首页 DIY、VPM 第三方 <code>.vpm</code> 模块运行时、Trakt 双向同步、TMDB 元数据与 WebDAV 备份</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. UNIFIED DOWNLOAD & SHA-256 VERIFY CENTER ==================== -->
     <section class="band band-white" id="download" aria-labelledby="download-title">
       <div class="wrap">
         <div class="dl-header reveal">
           <div>
+            <p class="eyebrow">DOWNLOAD &amp; VERIFY</p>
             <h2 id="download-title">下载 Koreplay</h2>
-            <p>Android 端发布于开源主仓库 Koreplay，桌面端发布于 Koreplay-site，均附带 SHA-256 校验。</p>
+            <p>Android 端发布于开源主仓库 Koreplay，桌面端发布于 Koreplay-site，所有发行包均提供 SHA-256 校验值。</p>
           </div>
           <div class="seg-light" role="tablist" aria-label="选择平台">
             <button class="seg-light-btn is-active" type="button" role="tab" aria-selected="true" data-dl-tab="desktop">桌面端</button>
@@ -318,13 +837,13 @@
                 <span class="os-tag" hidden>当前系统</span>
                 <span class="os-arch">x64 · Windows 10 / 11</span>
               </div>
-              <p>完整支持内嵌 D3D11VA 与 HDR，提供安装向导版与绿色便携版。</p>
+              <p>完整支持 D3D11VA 硬解与 HDR，提供安装向导版与绿色便携版。</p>
               <div class="os-btns">
-                <a class="btn btn-md btn-solid btn-full" id="pc-win-setup" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-md btn-dark btn-full" id="pc-win-setup" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
                   <span>安装版 (.exe)</span>
                   <small id="pc-win-setup-sz">Releases</small>
                 </a>
-                <a class="btn btn-md btn-outline btn-full" id="pc-win-portable" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-md btn-ghost btn-full" id="pc-win-portable" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
                   <span>便携版 (.7z)</span>
                   <small id="pc-win-portable-sz">Releases</small>
                 </a>
@@ -339,11 +858,11 @@
               </div>
               <p>VideoToolbox 硬解。首次打开如遇 Gatekeeper 提示，请在隐私与安全性中放行。</p>
               <div class="os-btns">
-                <a class="btn btn-md btn-solid btn-full" id="pc-mac-arm" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-md btn-dark btn-full" id="pc-mac-arm" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
                   <span>Apple Silicon (arm64)</span>
                   <small id="pc-mac-arm-sz">Releases</small>
                 </a>
-                <a class="btn btn-md btn-outline btn-full" id="pc-mac-x64" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-md btn-ghost btn-full" id="pc-mac-x64" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
                   <span>Intel Mac (x64)</span>
                   <small id="pc-mac-x64-sz">Releases</small>
                 </a>
@@ -358,7 +877,7 @@
               </div>
               <p>支持 VA-API / NVDEC 硬解与 Secret Service 凭据托管。</p>
               <div class="os-btns">
-                <a class="btn btn-md btn-solid btn-full" id="pc-linux-deb" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
+                <a class="btn btn-md btn-dark btn-full" id="pc-linux-deb" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">
                   <span>下载安装包 (.deb)</span>
                   <small id="pc-linux-deb-sz">Releases</small>
                 </a>
@@ -393,7 +912,7 @@
               </div>
               <p>单个安装包兼容 64 位与 32 位设备。安装后进入文件管理，点击顶部「插件管理」装配组件。</p>
               <div class="and-host-actions">
-                <a class="btn btn-md btn-solid" id="and-host-dl" href="https://github.com/ingriddaleusag-dotcom/Koreplay/releases/latest" target="_blank" rel="noreferrer">前往发布页下载 APK</a>
+                <a class="btn btn-md btn-dark" id="and-host-dl" href="https://github.com/ingriddaleusag-dotcom/Koreplay/releases/latest" target="_blank" rel="noreferrer">前往发布页下载 APK</a>
                 <button class="sha-btn" type="button" id="and-host-sha" hidden>SHA-256</button>
               </div>
             </article>
@@ -430,18 +949,19 @@
       </div>
     </section>
 
-    <!-- ==================== 5. OPEN SOURCE ECOSYSTEM & KIJU ==================== -->
+    <!-- ==================== 8. OPEN SOURCE ECOSYSTEM & KIJU ==================== -->
     <section class="band band-pearl" id="opensource" aria-labelledby="oss-title">
       <div class="wrap oss-layout">
         <div class="oss-main reveal">
-          <h2 id="oss-title">Android 已开源，下一站 PC 端。</h2>
-          <p class="oss-sub">Android 客户端与插件 SDK 均已遵循 AGPL-3.0 协议开源。Android 源码仓库满 888 Star 即解锁 PC 端完整源码。</p>
+          <p class="eyebrow">OPEN SOURCE · AGPL-3.0</p>
+          <h2 id="oss-title">Android 端已开源，<br>满 888 Star 开放 PC 端源码。</h2>
+          <p class="oss-sub">Android 客户端与插件开发 SDK 均基于 AGPL-3.0 协议开源。欢迎通过 GitHub 提交问题反馈、机型适配建议或代码贡献。</p>
 
           <div class="repo-list">
             <a class="repo-row" href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">
               <div class="repo-info">
                 <strong>Koreplay</strong>
-                <span>已开源 (AGPL-3.0) · Android 客户端源码、安装包发布与移动端 Issues（满 888 Star 解锁 PC 端开源）</span>
+                <span>已开源 (AGPL-3.0) · Android 客户端源码、APK / 插件发布与移动端 Issues</span>
               </div>
               <span class="repo-star" data-star="ingriddaleusag-dotcom/Koreplay" data-star-goal="888">GitHub →</span>
             </a>
@@ -449,7 +969,7 @@
             <a class="repo-row" href="https://github.com/ingriddaleusag-dotcom/koreplay-plugin-sdk" target="_blank" rel="noreferrer">
               <div class="repo-info">
                 <strong>koreplay-plugin-sdk</strong>
-                <span>已开源 · Android 独立插件开发 SDK、调试宿主与未签名送审包构建工具</span>
+                <span>已开源 · 独立插件开发 SDK、调试宿主与送审包构建工具</span>
               </div>
               <span class="repo-star" data-star="ingriddaleusag-dotcom/koreplay-plugin-sdk">GitHub →</span>
             </a>
@@ -457,15 +977,15 @@
             <a class="repo-row" href="https://github.com/ingriddaleusag-dotcom/Koreplay-site" target="_blank" rel="noreferrer">
               <div class="repo-info">
                 <strong>Koreplay-site</strong>
-                <span>官网托管、Android 插件市场索引与桌面端安装包发布</span>
+                <span>官网托管、Android 插件市场索引与桌面端发行版</span>
               </div>
               <span class="repo-star" data-star="ingriddaleusag-dotcom/Koreplay-site">GitHub →</span>
             </a>
 
             <a class="repo-row" href="https://github.com/ingriddaleusag-dotcom/Koreplay/issues" target="_blank" rel="noreferrer">
               <div class="repo-info">
-                <strong>Android 问题反馈与建议</strong>
-                <span>提交移动端 Bug 报告、设备适配问题或 PR（请勿附带账号令牌与隐私配置）</span>
+                <strong>问题反馈与贡献</strong>
+                <span>提交 Bug 报告或 PR（分享日志前请移除账号令牌与私密地址）</span>
               </div>
               <span class="repo-star">Issues →</span>
             </a>
@@ -474,36 +994,72 @@
 
         <figure class="kiju-figure reveal">
           <img src="./assets/kiju.webp" alt="Koreplay 官方吉祥物可啾（Kiju）" width="176" height="176" loading="lazy">
-          <figcaption>官方吉祥物 · 可啾（Kiju）</figcaption>
+          <figcaption>
+            <strong>可啾（Kiju）</strong>
+            <span>Koreplay 官方吉祥物</span>
+          </figcaption>
+          <a class="kiju-community" href="https://linux.do" target="_blank" rel="noreferrer">LINUX DO 社区交流 ›</a>
         </figure>
+      </div>
+    </section>
+
+    <!-- ==================== 9. FULL-BLEED CINEMA CLOSING POSTER CTA ==================== -->
+    <section class="closing-poster" aria-labelledby="cta-title">
+      <img class="closing-bg" src="./assets/cinema/hero-charge.webp" alt="" loading="lazy">
+      <div class="closing-scrim"></div>
+      <div class="wrap closing-inner reveal">
+        <h2 id="cta-title">即刻开启你的私人影院。</h2>
+        <p>全端原生、按需装配、开源透明。Koreplay 仅提供纯粹的客户端软件，不内置任何内容源。</p>
+        <div class="cta-actions">
+          <a class="btn btn-lg btn-white" href="#download">免费下载 Koreplay</a>
+          <a class="btn btn-lg btn-glass" href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">访问 GitHub 仓库</a>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- ==================== FOOTER ==================== -->
+  <!-- ==================== DARK 4-COLUMN FOOTER ==================== -->
   <footer class="footer">
     <div class="wrap">
-      <div class="footer-top">
-        <div class="brand">
-          <img src="./assets/koreplay-app.png" alt="" width="24" height="24">
-          <span>Koreplay</span>
+      <div class="footer-grid">
+        <div class="footer-brand-col">
+          <div class="brand brand-dark">
+            <img src="./assets/koreplay-app.png" alt="" width="28" height="28">
+            <span>Koreplay</span>
+          </div>
+          <p>为 Windows、macOS、Linux 与 Android 打造的跨平台原生媒体客户端，兼容 TVBox 配置与开放插件生态。</p>
         </div>
 
-        <nav class="footer-links" aria-label="页脚链接">
-          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay/releases/latest" target="_blank" rel="noreferrer">Android 下载</a>
-          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases" target="_blank" rel="noreferrer">桌面端下载</a>
-          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">Android 源码</a>
-          <a href="https://github.com/ingriddaleusag-dotcom/koreplay-plugin-sdk" target="_blank" rel="noreferrer">插件 SDK</a>
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="#download" data-jump-dl="desktop">桌面端下载</a>
+          <a href="#download" data-jump-dl="android">Android 下载</a>
+          <a href="#wall">海报墙</a>
+          <a href="#reading">阅读与听书</a>
+          <a href="#specs">技术规格</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>开源与开发</h4>
+          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay" target="_blank" rel="noreferrer">Android 源码仓库</a>
+          <a href="https://github.com/ingriddaleusag-dotcom/koreplay-plugin-sdk" target="_blank" rel="noreferrer">插件开发 SDK</a>
+          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay-site" target="_blank" rel="noreferrer">Koreplay-site</a>
+          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay/issues" target="_blank" rel="noreferrer">反馈与建议</a>
+          <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0 协议</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>说明与合规</h4>
           <a href="./trakt/">Trakt 接入说明</a>
           <a href="./privacy/">隐私政策</a>
-          <a href="https://github.com/ingriddaleusag-dotcom/Koreplay/issues" target="_blank" rel="noreferrer">Android 反馈</a>
-          <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noreferrer">AGPL-3.0</a>
-        </nav>
+          <a href="./data/SHA256SUMS" target="_blank" rel="noreferrer">SHA-256 校验</a>
+          <a href="https://linux.do" target="_blank" rel="noreferrer">LINUX DO 社区</a>
+        </div>
       </div>
 
       <div class="footer-legal">
-        <p>Koreplay 仅提供客户端软件与播放功能，不提供、托管或分发任何影视内容或接口，请仅接入你有权访问的服务。</p>
-        <p>© 2026 Koreplay · Koreplay uses Trakt but is not endorsed or certified by Trakt. · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <p>Koreplay 仅提供客户端软件、协议适配与播放功能，不提供、托管或分发任何影视内容或接口，请仅接入你有权访问的服务。</p>
+        <p>© 2026 Koreplay · Koreplay uses Trakt but is not endorsed or certified by Trakt. · This product uses the TMDB API but is not endorsed or certified by TMDB. · Showcase film posters &amp; stills from Blender Studio Open Movies (CC-BY 4.0).</p>
       </div>
     </div>
   </footer>
