@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>为 Android 手机和平板设计的媒体播放器，兼容 TVBox 配置。</strong><br>
-  按需安装播放器和扩展，自定义首页，在多台设备间同步追剧进度。
+  支持点播、直播、短剧与小说/漫画/听书阅读，按需安装播放器和扩展，自定义首页与导航，在多台设备间同步追剧进度。
 </p>
 
 <p align="center">
@@ -58,7 +58,9 @@
 | 运行 JAR、JavaScript 或 Python 脚本 | 分别安装 Java、QuickJS 或 Python |
 | 加载路径以 `index.js.md5` 结尾的接口 | Node.js，支持查询参数和片段 |
 | 查看追更周历、推荐和剧评 | [追剧扩展](#追更与-trakt) |
+| 阅读小说、漫画或收听有声书 | [小说、漫画或听书扩展](#阅读与听书)（听书需要 Media3） |
 | 导入本地项目、安装 npm 依赖、管理进程和日志 | Node.js 运行时及 [Node.js 项目管理器](docs/移动端Node项目管理器.md) |
+| 运行第三方 `.vpm` 扩展模块 | 无需额外插件，在「插件管理 → VPM 模块」导入或直接打开 `.vpm` 文件 |
 
 **手动安装**　在「插件管理」的「插件中心」查看当前应用进程的架构（ABI）。ARM64 对应 `arm64-v8a`，ARM32 对应 `armeabi-v7a`。用「本地导入」多选匹配的 `.koreplugin` 文件，或使用「直链安装」。应用会核验签名、完整性、架构与接口兼容性，插件变更在重新打开应用后生效。
 
@@ -66,11 +68,13 @@
 
 ## 功能概览
 
-- **点播与直播**　按分类筛选或搜索内容，在详情页查看剧照和选集。直播页支持频道分组和节目单，能否回看取决于订阅提供的服务。
-- **播放与投屏**　从详情页切换线路和剧集，竖屏查看选集，横屏切换全屏控件。支持倍速、定时关闭、画中画、后台播放和 DLNA 投屏。
+- **点播与直播**　按分类筛选或搜索内容，在详情页查看剧照、选集与 TMDB 站源搜索，支持夸克/阿里/百度等网盘分享链接有效性检测；收藏与历史支持无图文字封面和自定义海报。直播页支持频道分组和节目单，能否回看取决于订阅提供的服务。
+- **播放与续播**　竖屏查看选集、横屏切换全屏控件，支持倍速、定时关闭、跨区域站内小窗（含 TMDB 内联播放）、系统画中画、后台播放与 DLNA 投屏；内置跨站源共享播放记录、下一集预加载，以及播放失败自动换源续播（可自选起播/缓冲等待时长或仅报错时换源）。
 - **片头片尾**　手动设置的跳过时长按剧名保存，同一部剧各集共用。启用 TMDB 集成后可选「智能匹配片头片尾」，将影视编号、季集和时长发送给第三方。匹配到回顾、片头、片尾或预告后，倒计时 5 秒跳过，点 × 可取消。
-- **首页与导航**　在「设置 → 个性化」里调整启动页、导航顺序、图标和宽屏侧栏。用[首页 DIY](#首页主题开发)为不同分类、横竖屏或深浅色模式指定独立布局。
-- **弹幕与外观**　搜索并匹配弹幕，调整渐变、描边和字体，支持导入 TTF / OTF。界面可选经典或现代风格，播放控件可选经典或影院样式。
+- **阅读与听书**　安装对应扩展后即可在应用内阅读小说、漫画或收听有声书。通过「设置 → 内容源 → 特殊源归类」管理短剧、小说、漫画和听书站源，全面兼容 T4、py/js/jar 爬虫、Node.js、XML/JSON 源与 VPM 推送；普通点播详情页返回 `novel://` 或 `pics://` 链接时也会自动打开阅读器。详见[阅读与听书](#阅读与听书)。
+- **AI 字幕与弹幕**　在「设置 → 播放 → AI 字幕」配置服务后，支持外挂字幕翻译及无字幕视频的语音识别字幕；弹幕支持滚动、顶部、底部与逆向类型独立开关，并可调整渐变、描边与导入 TTF / OTF 字体。
+- **首页、导航与外观**　在「设置 → 个性化」调整启动页、导航项排序与隐藏、液态玻璃/磨砂/纯色导航材质、宽屏侧栏、壁纸与主题风格（现代/经典与百变 Emby 双向通透布局），或用[首页 DIY](#首页主题开发)为不同分类、横竖屏和深浅色模式指定独立布局。
+- **VPM 扩展模块**　支持直接打开或分享 `.vpm` 安装第三方扩展模块，在导航「扩展」页集中管理，支持桌面独立任务快捷方式、内容源引擎、代理与浏览器会话，并可将电子书、漫画和有声书推送到宿主阅读器。
 - **备份与恢复**　在「设置 → 服务与存储 → 备份与同步」把接口、收藏、历史和设置导出到本机文件，或配置 WebDAV 定时备份。恢复会覆盖本机对应数据。
 
 <details>
@@ -97,6 +101,14 @@
 
 Koreplay uses Trakt but is not endorsed or certified by Trakt.
 
+### 阅读与听书
+
+安装小说（`novel`）、漫画（`comic`）或听书（`audio`）扩展后，当前接口中带 `[书]` / `[画]` / `[听]` 标记或声明对应分类的站源会自动加入，也可在「设置 → 内容源 → 特殊源归类」手动归类任意类型的可用站源（T4、py/js/jar 爬虫、Node.js、XML/JSON 等）；没有可用站源时对应入口不会占用导航栏。
+
+- **小说**　支持仿真卷页、覆盖、平移与滚动阅读，自定义字体/排版/背景图、系统 TTS 听书、3D 实木书架与分章离线下载。
+- **漫画**　支持条漫与页漫（横屏双页并排）、双指无级缩放、下一话预热与并发预取，自动透传章节及单页请求头与代理地址，支持整话离线缓存。
+- **听书**　黑胶唱片沉浸播放页与跨页面悬浮播放条，支持后台续播、倍速、定时关闭、断点续听与音频离线下载。
+
 ## 常见问题
 
 <details>
@@ -116,10 +128,10 @@ Koreplay uses Trakt but is not endorsed or certified by Trakt.
 </details>
 
 <details>
-<summary><strong>找不到推荐、周历、短剧或 TMDB 资料？</strong></summary>
+<summary><strong>找不到推荐、周历、短剧、阅读入口或 TMDB 资料？</strong></summary>
 
 - 推荐和周历依赖追剧扩展。在「设置 → 个性化 → 追剧推荐」启用推荐，周历的显示条件见[追更与 Trakt](#追更与-trakt)。
-- 短剧需要当前接口包含短剧源。检查「设置 → 个性化 → 底部导航栏」中是否隐藏了入口，或将它收进了「更多」。
+- 短剧、小说、漫画和听书入口按当前接口是否有可用站源自动显隐。在「设置 → 内容源 → 特殊源归类」可查看自动归类结果或手动加入 T4、py/js/jar、Node.js 等站源；同时确认已安装对应扩展和脚本引擎，且未在「设置 → 个性化 → 底部导航栏」中隐藏入口。
 - TMDB 元数据需要在「设置 → TMDB 配置」填写自己申请的 API Read Access Token，打开「启用 TMDB 集成」并保存。
 
 </details>
@@ -173,15 +185,19 @@ flowchart TD
     Host --> UI["界面 · 浏览与播放页面"]
     Host --> Runtime["运行环境 · Java / QuickJS / Python / Node.js"]
     Host --> Player["播放内核 · Media3 / IJK"]
-    Host --> Extension["扩展 · 追剧 / Node.js 项目管理器"]
+    Host --> Extension["扩展 · 追剧 / 阅读（小说·漫画·听书） / Node.js 项目管理器"]
+    Host --> VPM["VPM 运行时 · 第三方 .vpm 扩展模块"]
     Extension -->|注册入口| UI
     Extension -->|按需调用| Runtime
+    VPM -->|源引擎与媒体推送| UI
 ```
 
 | 开发任务 | 从这里开始 |
 | --- | --- |
 | 修改导航、设置或插件管理 | [移动端源码](app-mobile/src/main/java/com/github/tvbox/osc/mobile) |
 | 适配配置、脚本或运行环境 | [core](core) · [quickjs](quickjs) · [pyramid](pyramid) · [Node.js](app-mobile/src/main/java/com/github/tvbox/osc/mobile/node) |
+| 阅读扩展与特殊源归类 | [阅读底座](app-mobile/src/main/java/com/github/tvbox/osc/mobile/reading) · [小说](app-mobile/src/main/java/com/github/tvbox/osc/mobile/ext/novel) · [漫画](app-mobile/src/main/java/com/github/tvbox/osc/mobile/ext/comic) · [听书](app-mobile/src/main/java/com/github/tvbox/osc/mobile/ext/audio) |
+| VPM 模块运行时与管理页 | [VPM 运行时](app-mobile/src/main/java/com/github/tvbox/osc/mobile/plugins/vpm) |
 | 排查播放、解码与字幕 | [播放封装](player) · [Media3 源码](third_party/media3) · [播放插件发布说明](docs/player-plugin-release.md) |
 | 修改插件 API 或资源 ID | [插件架构](docs/插件开发思路与架构.md) · [API 维护规则](tools/plugin-api/维护说明.txt) · [发布工具](tools) |
 
