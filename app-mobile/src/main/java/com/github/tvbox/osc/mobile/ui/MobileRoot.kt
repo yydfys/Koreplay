@@ -161,7 +161,9 @@ import com.github.tvbox.osc.mobile.ui.home.OpenSourceLetterPrefs
 import com.github.tvbox.osc.mobile.ui.settings.ApiConfigScreen
 import com.github.tvbox.osc.mobile.ui.settings.ApiPickerDialog
 import com.github.tvbox.osc.mobile.ui.settings.AboutDialog
+import com.github.tvbox.osc.mobile.ui.settings.LocalSettingsSearchLocation
 import com.github.tvbox.osc.mobile.ui.settings.SettingsScreen
+import com.github.tvbox.osc.mobile.ui.settings.SettingsSearchLocation
 import com.github.tvbox.osc.mobile.ui.live.LiveConfigScreen
 import com.github.tvbox.osc.mobile.ui.live.LiveScreen
 import com.github.tvbox.osc.mobile.ui.theme.GlassBase
@@ -260,7 +262,13 @@ private class Tab private constructor(
     }
 }
 
-private enum class Page { Tabs, Detail, ApiList, LiveConfig, TmdbConfig, TmdbSourceMatch, Extension, SpecialSources, ThemeSetting, RfwTheme, NavigationSetting, DanmakuStyleSetting, PlaybackSetting, AiSubtitle, EpisodeRuleSetting, WallpaperSetting, Changelog, Contributors, CacheManage, LogSettings, BackupSync, WallpaperLibrary, NodeWebview, Search, Favorite, History, SourceFolder }
+internal enum class Page { Tabs, Detail, ApiList, LiveConfig, TmdbConfig, TmdbSourceMatch, Extension, SpecialSources, ThemeSetting, RfwTheme, NavigationSetting, DanmakuStyleSetting, PlaybackSetting, AiSubtitle, EpisodeRuleSetting, WallpaperSetting, Changelog, Contributors, CacheManage, LogSettings, BackupSync, WallpaperLibrary, NodeWebview, Search, Favorite, History, SourceFolder }
+
+private data class SettingsSearchNavigation(
+    val page: Page,
+    val location: SettingsSearchLocation,
+    val extensionId: String? = null,
+)
 
 /** TMDB 页面栈：Detail 可叠加 Person/Season/新 Detail */
 internal sealed interface TmdbRoute {
@@ -384,6 +392,7 @@ fun MobileRoot() {
     }
 
     var page by remember { mutableStateOf(Page.Tabs) }
+    var settingsSearchNavigation by remember { mutableStateOf<SettingsSearchNavigation?>(null) }
     // 每页的 rememberSaveable 状态（列表滚动位置等）：切换 page 后是否保留记忆。
     // 页面用 when(page) 手写栈，返回上一级时 composable 会离开组合再重建，
     // 没有这个 holder 的话上一页的 rememberLazyListState / rememberScrollState 全部丢失、回到顶部。
@@ -413,6 +422,14 @@ fun MobileRoot() {
     LaunchedEffect(tab.key) { Hawk.put("navigationLastTab", tab.key) }
     // 扩展登记的整页（设置项打开的配置页等）
     var extensionPage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(page, extensionPage) {
+        val target = settingsSearchNavigation
+        if (target != null && (target.page != page || target.extensionId != null && target.extensionId != extensionPage)) {
+            settingsSearchNavigation = null
+        }
+    }
+    fun settingsParent(parent: Page): Page =
+        if (settingsSearchNavigation?.page == page) Page.Tabs else parent
     var liveFullscreen by remember { mutableStateOf(false) }
     /** 首页主题打开了二级分类页：这时不显示底部导航 */
     var homeSubPage by remember { mutableStateOf(false) }
@@ -1638,18 +1655,22 @@ fun MobileRoot() {
             homeLoadInProgress -> homeVm.cancelHomeLoading()
             page == Page.WallpaperLibrary -> {
                 navForward = false
-                page = Page.WallpaperSetting
+                page = settingsParent(Page.WallpaperSetting)
             }
             page == Page.EpisodeRuleSetting -> {
                 navForward = false
-                page = Page.PlaybackSetting
+                page = settingsParent(Page.PlaybackSetting)
+            }
+            page == Page.TmdbSourceMatch -> {
+                navForward = false
+                page = settingsParent(Page.TmdbConfig)
             }
             page == Page.NavigationSetting -> {
                 navForward = false
                 page = Page.Tabs
             }
             page == Page.NodeWebview -> closeNodeWebview()
-            page == Page.TmdbConfig || page == Page.TmdbSourceMatch || page == Page.ApiList ||
+            page == Page.TmdbConfig || page == Page.ApiList ||
                 page == Page.LiveConfig ||
                 page == Page.Extension ||
                 page == Page.WallpaperSetting || page == Page.SpecialSources || page == Page.ThemeSetting || page == Page.RfwTheme || page == Page.DanmakuStyleSetting || page == Page.PlaybackSetting || page == Page.AiSubtitle ||
@@ -1697,6 +1718,10 @@ fun MobileRoot() {
             label = "page",
         ) { current ->
             // 用 SaveableStateProvider 按 page 归档每页状态，返回上一级时滚动位置等自动恢复
+            val location = settingsSearchNavigation?.takeIf {
+                it.page == current && current == page && (it.extensionId == null || it.extensionId == extensionPage)
+            }?.location
+            CompositionLocalProvider(LocalSettingsSearchLocation provides location) {
             pageStateHolder.SaveableStateProvider(current) {
             when (current) {
                 // 主壳子包壁纸层
@@ -1907,75 +1932,20 @@ fun MobileRoot() {
                             )
 
                             Tab.Settings -> SettingsScreen(
-                                onBackupSync = { navForward = true; page = Page.BackupSync },
-                                onPluginManager = { (activity as? com.github.tvbox.osc.mobile.MainActivity)?.openPluginManager() },
-                                onCacheCleared = {
-                                    // 爬虫包清掉后按新接口重新拉一遍，不然首页还是旧数据
-                                    activity?.let { homeVm.load(it, force = true) }
-                                },
-                                onLiveConfig = {
+                                onOpenPage = { destination, location ->
+                                    if (destination == Page.ApiList) apiVm.refresh()
+                                    settingsSearchNavigation = location?.let { SettingsSearchNavigation(destination, it) }
                                     navForward = true
-                                    page = Page.LiveConfig
+                                    page = destination
                                 },
-                                onEditApi = {
-                                    apiVm.refresh()
-                                    navForward = true
-                                    page = Page.ApiList
+                                onExtensionEntry = { entry, location ->
+                                    entry.onClick(extensionNavigator)
+                                    settingsSearchNavigation = if (page == Page.Extension && location != null) {
+                                        SettingsSearchNavigation(Page.Extension, location, extensionPage)
+                                    } else null
                                 },
                                 onAbout = { showAbout = true },
-                                onTmdbConfig = {
-                                    navForward = true
-                                    page = Page.TmdbConfig
-                                },
-                                onExtensionEntry = { entry -> entry.onClick(extensionNavigator) },
-                                onWallpaperSetting = {
-                                    navForward = true
-                                    page = Page.WallpaperSetting
-                                },
-                                onSpecialSources = {
-                                    navForward = true
-                                    page = Page.SpecialSources
-                                },
-                                onThemeSetting = {
-                                    navForward = true
-                                    page = Page.ThemeSetting
-                                },
-                                onRfwTheme = {
-                                    navForward = true
-                                    page = Page.RfwTheme
-                                },
-                                onNavigationSetting = {
-                                    navForward = true
-                                    page = Page.NavigationSetting
-                                },
-                                onDanmakuStyleSetting = {
-                                    navForward = true
-                                    page = Page.DanmakuStyleSetting
-                                },
-                                onPlaybackSetting = {
-                                    navForward = true
-                                    page = Page.PlaybackSetting
-                                },
-                                onAiSubtitleSetting = {
-                                    navForward = true
-                                    page = Page.AiSubtitle
-                                },
-                                onChangelog = {
-                                    navForward = true
-                                    page = Page.Changelog
-                                },
-                                onContributors = {
-                                    navForward = true
-                                    page = Page.Contributors
-                                },
-                                onCacheManage = {
-                                    navForward = true
-                                    page = Page.CacheManage
-                                },
-                                onLogSettings = {
-                                    navForward = true
-                                    page = Page.LogSettings
-                                },
+                                onPluginManager = { (activity as? com.github.tvbox.osc.mobile.MainActivity)?.openPluginManager() },
                             )
 
                             // VPM 固定扩展 tab：模块列表页
@@ -2283,7 +2253,7 @@ fun MobileRoot() {
             Page.TmdbSourceMatch -> WallpaperBackground(Modifier.fillMaxSize()) {
                 TmdbSourceMatchScreen(onBack = {
                     navForward = false
-                    page = Page.TmdbConfig
+                    page = settingsParent(Page.TmdbConfig)
                 })
             }
 
@@ -2367,7 +2337,7 @@ fun MobileRoot() {
             Page.EpisodeRuleSetting -> WallpaperBackground(Modifier.fillMaxSize()) {
                 com.github.tvbox.osc.mobile.ui.settings.EpisodeRuleSettingScreen(onBack = {
                     navForward = false
-                    page = Page.PlaybackSetting
+                    page = settingsParent(Page.PlaybackSetting)
                 })
             }
 
@@ -2435,7 +2405,7 @@ fun MobileRoot() {
             ) {
                 com.github.tvbox.osc.mobile.ui.wallpaper.WallpaperLibraryScreen(onBack = {
                     navForward = false
-                    page = Page.WallpaperSetting
+                    page = settingsParent(Page.WallpaperSetting)
                 })
             }
 
@@ -2507,6 +2477,7 @@ fun MobileRoot() {
                 }
             }
         }
+            }
             }
         }
 
