@@ -1,0 +1,8 @@
+name = "koreplay-market-stats"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "koreplay-market-stats"
+database_id = "d5e2d511-e57f-4093-a151-901d6a791d8d"

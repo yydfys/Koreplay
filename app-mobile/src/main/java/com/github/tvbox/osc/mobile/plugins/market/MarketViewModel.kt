@@ -156,11 +156,13 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
                 mutableState.update { it.copy(operation = MarketOperation.INSTALLING) }
                 if (entry.kind == "host") {
                     pendingApk = withContext(Dispatchers.IO) { repository.prepareApk(downloaded, version) }
+                    repository.reportDownload(current.catalog.statsEndpoint, entry, version)
                     pendingApkTarget = Triple(entry.id, entry.name, version.version)
                     mutableState.update { it.copy(pendingApk = true) }
                     launchPendingApk()
                 } else {
                     withContext(Dispatchers.IO) { repository.installPlugin(downloaded, entry, version) }
+                    repository.reportDownload(current.catalog.statsEndpoint, entry, version)
                     refreshInstalledNow()
                     emitResult(
                         entry,

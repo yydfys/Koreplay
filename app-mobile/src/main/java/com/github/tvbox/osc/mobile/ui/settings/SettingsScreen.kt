@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -83,7 +85,7 @@ private data class SettingsMenuItem(
     val value: String? = null,
     val subtitle: String? = null,
     val keywords: String = "",
-    val links: List<SettingsSearchLink> = emptyList(),
+    val links: () -> List<SettingsSearchLink> = { emptyList() },
     val open: (SettingsSearchLink?) -> Unit,
 )
 
@@ -96,12 +98,8 @@ internal fun SettingsScreen(
     onPluginManager: () -> Unit,
 ) {
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val themeConfig by ThemeState.config.collectAsStateWithLifecycle()
     val wallpaperState by WallpaperStore.state.collectAsStateWithLifecycle()
-    // null 只显示搜索图标，空字符串表示已展开、等待输入。
-    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     var cacheSize by remember { mutableStateOf<String?>(null) }
     var installedPluginCount by remember { mutableStateOf<Int?>(null) }
     var showDisclaimer by remember { mutableStateOf(false) }
@@ -128,7 +126,7 @@ internal fun SettingsScreen(
         value: String? = null,
         subtitle: String? = null,
         keywords: String = "",
-    ) = SettingsMenuItem(title, icon, tint, value, subtitle, keywords, settingsSearchLinks[destination].orEmpty()) { link ->
+    ) = SettingsMenuItem(title, icon, tint, value, subtitle, keywords, { settingsSearchLinks[destination].orEmpty() }) { link ->
         onOpenPage(link?.page ?: destination, link?.location)
     }
 
@@ -189,38 +187,52 @@ internal fun SettingsScreen(
         val (leading, trailing) = extensions[group].orEmpty().partition { it.order < 0 }
         fun extensionItem(entry: SettingsEntry) = SettingsMenuItem(
             entry.title, entry.icon, entry.iconColor, value = entry.value(),
-            links = entry.searchLinks.map {
-                SettingsSearchLink(it.title, it.keywords, SettingsSearchLocation(it.anchor, it.section), path = it.section)
+            links = {
+                entry.searchLinks.map {
+                    SettingsSearchLink(it.title, it.keywords, SettingsSearchLocation(it.anchor, it.section), path = it.section)
+                }
             },
         ) { link -> onExtensionEntry(entry, link?.location) }
         leading.map(::extensionItem) + groups[group].orEmpty() + trailing.map(::extensionItem)
     }
-    val searchEntries = remember(extensionEntries, onOpenPage, onExtensionEntry, onAbout, onPluginManager) {
-        menu.flatMap { (group, items) ->
-            items.flatMap { item ->
-                val path = "$group › ${item.title}"
-                listOf(
-                    SettingsSearchResult(
-                        title = item.title,
-                        path = group,
-                        keywords = "${item.keywords} ${item.subtitle.orEmpty()}",
-                        icon = item.icon,
-                        iconColor = item.tint,
-                    ) { item.open(null) },
-                ) + item.links.map { link ->
-                    val linkPath = link.path?.takeUnless { it == link.title }?.let { "$path › $it" } ?: path
-                    SettingsSearchResult(
-                        title = link.title,
-                        path = linkPath,
-                        keywords = link.keywords,
-                        icon = item.icon,
-                        iconColor = item.tint,
-                    ) { item.open(link) }
-                }
+    SettingsMenuContent(menu, showDisclaimer)
+
+    if (showDisclaimer) {
+        DisclaimerDialog(onDismiss = { showDisclaimer = false })
+    }
+}
+
+private fun buildSearchEntries(menu: Map<String, List<SettingsMenuItem>>): List<SettingsSearchResult> =
+    menu.flatMap { (group, items) ->
+        items.flatMap { item ->
+            val path = "$group › ${item.title}"
+            listOf(
+                SettingsSearchResult(
+                    title = item.title,
+                    path = group,
+                    keywords = "${item.keywords} ${item.subtitle.orEmpty()}",
+                    icon = item.icon,
+                    iconColor = item.tint,
+                ) { item.open(null) },
+            ) + item.links().map { link ->
+                val linkPath = link.path?.takeUnless { it == link.title }?.let { "$path › $it" } ?: path
+                SettingsSearchResult(
+                    title = link.title,
+                    path = linkPath,
+                    keywords = link.keywords,
+                    icon = item.icon,
+                    iconColor = item.tint,
+                ) { item.open(link) }
             }
         }
     }
 
+@Composable
+private fun SettingsMenuContent(menu: Map<String, List<SettingsMenuItem>>, showDisclaimer: Boolean) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // null 只显示搜索图标，空字符串表示已展开、等待输入。
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     val twoColumns = windowLayout().widthDp >= 720
     val settingsScroll = rememberScrollState()
     var resultsScrolled by remember { mutableStateOf(false) }
@@ -236,8 +248,7 @@ internal fun SettingsScreen(
         132.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
     )
     val query = searchQuery.orEmpty()
-    val headerElevated = if (query.isNotBlank()) resultsScrolled else settingsScroll.value > 0
-    val headerDividerAlpha by animateFloatAsState(if (headerElevated) 1f else 0f, tween(180), label = "settingsHeaderDivider")
+    val menuScrolled = remember(settingsScroll) { derivedStateOf { settingsScroll.value > 0 } }
     Column(
         Modifier
             .fillMaxSize()
@@ -247,12 +258,10 @@ internal fun SettingsScreen(
             .then(if (twoColumns) Modifier else Modifier.readableWidth()),
     ) {
         SettingsSearchHeader(searchQuery, onQueryChange = { searchQuery = it }, onClose = closeSearch)
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * headerDividerAlpha),
-        )
+        SettingsHeaderDivider { if (query.isNotBlank()) resultsScrolled else menuScrolled.value }
 
         if (query.isNotBlank()) {
+            val searchEntries = remember(menu) { buildSearchEntries(menu) }
             SettingsSearchResults(
                 query, searchEntries,
                 Modifier.weight(1f).readableWidth().padding(horizontal = 16.dp),
@@ -269,11 +278,11 @@ internal fun SettingsScreen(
                 if (twoColumns) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         Column(Modifier.weight(1f)) {
-                            groupOrder.filter { it == "内容源" || it == "播放" || it == "其他" }
+                            menu.keys.filter { it == "内容源" || it == "播放" || it == "其他" }
                                 .forEach { SettingsMenuGroup(it, menu.getValue(it)) }
                         }
                         Column(Modifier.weight(1f)) {
-                            groupOrder.filterNot { it == "内容源" || it == "播放" || it == "其他" }
+                            menu.keys.filterNot { it == "内容源" || it == "播放" || it == "其他" }
                                 .forEach { SettingsMenuGroup(it, menu.getValue(it)) }
                         }
                     }
@@ -283,10 +292,17 @@ internal fun SettingsScreen(
             }
         }
     }
+}
 
-    if (showDisclaimer) {
-        DisclaimerDialog(onDismiss = { showDisclaimer = false })
-    }
+// 只在分隔线内读取滚动状态，动画逐帧更新图层，避免触发菜单重组。
+@Composable
+private fun SettingsHeaderDivider(isElevated: () -> Boolean) {
+    val opacity = animateFloatAsState(if (isElevated()) 1f else 0f, tween(180), label = "settingsHeaderDivider")
+    HorizontalDivider(
+        modifier = Modifier.graphicsLayer { alpha = opacity.value },
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    )
 }
 
 @Composable
