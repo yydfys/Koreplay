@@ -3,7 +3,6 @@ package com.github.tvbox.osc.mobile.data
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asFlow
 import com.github.tvbox.osc.data.AppDataManager
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.viewModelScope
 import com.github.tvbox.osc.api.ApiConfig
 import com.github.tvbox.osc.bean.AbsXml
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import com.github.tvbox.osc.mobile.tmdb.TmdbStore
 import com.github.tvbox.osc.mobile.data.health.HealthEvent
@@ -32,14 +30,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
-import xyz.doikki.videoplayer.exo.ExoMediaSourceHelper
 
 /** 详情页：详情走 core 的 getDetail，播放地址走 core 的 getPlay */
 class DetailViewModel : ViewModel() {
@@ -850,16 +845,6 @@ class DetailViewModel : ViewModel() {
         return source.listResult.request { withContext(Dispatchers.IO) { source.getList(sourceKey, categoryId) } }
     }
 
-    /** 先注册观察者再发请求，避免同步结果/缓存回调丢失；每个请求实例隔离旧回包。 */
-    private suspend fun <T> LiveData<T>.request(timeoutMillis: Long = 30_000L, start: suspend () -> Unit): T? =
-        withTimeoutOrNull(timeoutMillis) {
-            coroutineScope {
-                val result = async(start = CoroutineStart.UNDISPATCHED) { awaitNext() }
-                start()
-                result.await()
-            }
-        }
-
     fun selectSource(index: Int) {
         resetFallback()
         switchLine(index)
@@ -1125,23 +1110,15 @@ class DetailViewModel : ViewModel() {
         allowInteractiveChallenge: Boolean,
     ): ResolveOutcome {
         val createHistory = historyFactory
-        val source = SourceViewModel().apply { setResolvePushDetails(false) }
-        val result = source.playResult.request {
-            withContext(Dispatchers.IO) { source.getPlay(sourceInfo.sourceKey, playSource.flag, "", episode.url, "") }
-        } ?: return ResolveOutcome.Failure("解析播放地址失败")
-
-        val rawUrl = result.optString("url", "")
-        if (rawUrl.isEmpty()) return ResolveOutcome.Failure("没有拿到播放地址")
-
-        var (playUrl, qualities) = parsePlayUrlAndQualities(rawUrl)
-        val qualityIndex = refreshedQualityIndex(
-            qualities.map { it.name }, preferredQualityName, preferredQualityIndex,
+        val stream = resolveEpisodeStream(
+            sourceInfo.sourceKey, playSource.flag, episode.url,
+            preferredQualityName, preferredQualityIndex, allowInteractiveChallenge,
         )
-        playUrl = qualities.getOrNull(qualityIndex)?.url ?: playUrl
-        val kind = readingKind(playUrl)
-        if (kind != null) {
+        if (stream is EpisodeStream.Failure) return ResolveOutcome.Failure(stream.message)
+        if (stream is EpisodeStream.Redirect) return ResolveOutcome.PushRedirect(stream.url)
+        if (stream is EpisodeStream.Reading) {
             return ResolveOutcome.Read(EpisodeReading(
-                kind, sourceInfo, playSource, episodeIndex, playUrl, playHeaders(result),
+                stream.kind, sourceInfo, playSource, episodeIndex, stream.url, playHeaders(stream.response),
             ) { chapter ->
                 withContext(Dispatchers.Main.immediate) {
                     val next = SourceViewModel().apply { setResolvePushDetails(false) }
@@ -1154,29 +1131,13 @@ class DetailViewModel : ViewModel() {
                 }
             })
         }
-        if (playUrl.startsWith("push://")) {
-            return ResolveOutcome.PushRedirect(playUrl)
-        }
-        val resolved = com.github.tvbox.osc.mobile.data.push.MobilePlayResolver.resolve(
-            result,
-            sourceInfo.sourceKey,
-            playSource.flag,
-            playUrl,
-            parseHeaders(result),
-            allowInteractiveChallenge = allowInteractiveChallenge,
-        )
-        val pageUrl = playUrl
-        playUrl = resolved.url
+        val (result, pageUrl, resolved, qualities, qualityIndex, isLive) = stream as EpisodeStream.Ready
+        val playUrl = resolved.url
         val headers = resolved.headers
-        qualities = if (resolved.parsed) emptyList() else qualities.map {
-            it.copy(url = result.optString("playUrl") + it.url)
-        }
         val extra = result.optJSONObject("extra")
         val responseLrc = result.optString("lrc").ifBlank {
             result.optString("lyric").ifBlank { extra?.optString("lrc").orEmpty() }
         }
-        val isLive = result.optBoolean("isLive") || result.optBoolean("live") ||
-            LivePlaybackPolicy.isLiveUrl(playUrl)
         val audioOnly = isAudioPlayback(result, playUrl) || responseLrc.isNotBlank()
         val qualityName = qualities.getOrNull(qualityIndex)?.name.orEmpty()
         val cacheKey = NextEpisodePreloadPolicy.stableCacheKey(
@@ -1433,37 +1394,6 @@ class DetailViewModel : ViewModel() {
         }
     }
 
-    /**
-     * playerContent 的 url 数组解析：偶数长度 ≥4 的 ["画质名","url",...] 成对数组为多画质，返回画质列表并播第一个；
-     * 其余数组形态（含不成对/单项）取第一个含 http 的项直接播。
-     */
-    private fun parsePlayUrlAndQualities(rawUrl: String): Pair<String, List<QualityItem>> {
-        if (!rawUrl.startsWith("[") || !rawUrl.endsWith("]")) return rawUrl to emptyList()
-        return try {
-            val array = JSONArray(rawUrl)
-            val items = ArrayList<QualityItem>()
-            var i = 0
-            while (i + 1 < array.length()) {
-                val name = array.optString(i).trim()
-                val url = array.optString(i + 1).trim()
-                if (name.isNotEmpty() && url.isNotEmpty()) items.add(QualityItem(name, url))
-                i += 2
-            }
-            if (array.length() >= 4 && array.length() % 2 == 0 && items.size > 1) {
-                items.first().url to items
-            } else {
-                // 不成对的单数组：找第一个像播放地址的项（TV firstUrlByArray 找含 http 的）
-                val fallback = (0 until array.length())
-                    .map { array.optString(it).trim() }
-                    .firstOrNull { it.contains("http") }
-                    ?: array.optString(0).trim()
-                fallback to emptyList()
-            }
-        } catch (_: Throwable) {
-            rawUrl to emptyList()
-        }
-    }
-
     /** 解析结果里的外挂字幕地址，字段在不同源里叫法不一 */
     private data class EpisodeVisualMeta(
         val subtitle: String = "",
@@ -1512,14 +1442,6 @@ class DetailViewModel : ViewModel() {
         val path = url.substringBefore('?').lowercase()
         return listOf(".mp3", ".flac", ".m4a", ".aac", ".wav", ".ogg", ".opus")
             .any(path::endsWith) || path.startsWith("mp3://")
-    }
-
-    private fun parseHeaders(json: JSONObject): Map<String, String> {
-        val headers = playHeaders(json).toMutableMap()
-        // ExoMediaSourceHelper 靠这个内部头识别 HLS/DASH，spider 的 format 转过来
-        val format = json.optString("format").trim()
-        if (format.isNotEmpty()) headers[ExoMediaSourceHelper.HEADER_FORMAT] = format
-        return headers
     }
 
     /** 站源名，详情页头部标签用 */

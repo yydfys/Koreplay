@@ -126,6 +126,7 @@ const PLUGINS_META = {
   python: { name: "Python 运行时", kind: "runtime", desc: "运行 Python 3.10 编写的自定义站源" },
   node: { name: "Node.js 运行时", kind: "runtime", desc: "支持 index.js.md5 接口与本地 Node 项目" },
   zhuiju: { name: "追剧扩展", kind: "extension", desc: "推荐、追更周历、剧评与 Trakt 双向同步" },
+  download: { name: "离线下载", kind: "extension", desc: "按剧集和画质缓存视频，支持多任务并发、多线程加速、边下边播与空间管理" },
   novel: { name: "小说扩展", kind: "extension", desc: "仿真翻页、3D 实木书架、TTS 朗读与分章离线下载" },
   comic: { name: "漫画扩展", kind: "extension", desc: "条漫与横屏双页页漫、并发预取与整话离线缓存" },
   audio: { name: "听书扩展", kind: "extension", desc: "黑胶沉浸播放页、跨页面悬浮条与音频离线下载" },

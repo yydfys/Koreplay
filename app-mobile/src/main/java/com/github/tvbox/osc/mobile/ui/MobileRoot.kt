@@ -96,6 +96,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Settings
+import com.github.tvbox.osc.mobile.ui.detail.VideoDownloads
+import com.github.tvbox.osc.mobile.ui.detail.downloadableEpisode
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LayersClear
@@ -434,11 +436,12 @@ fun MobileRoot() {
     /** 首页主题打开了二级分类页：这时不显示底部导航 */
     var homeSubPage by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    val startupSplashActive = com.github.tvbox.osc.mobile.ui.splash.LocalStartupSplashActive.current
     var showOpenSourceLetter by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(tab) {
-        if (tab == Tab.Home && OpenSourceLetterPrefs.shouldAutoShow()) {
+    LaunchedEffect(tab, startupSplashActive) {
+        if (!startupSplashActive && tab == Tab.Home && OpenSourceLetterPrefs.shouldAutoShow()) {
             kotlinx.coroutines.delay(450)
-            if (tab == Tab.Home && OpenSourceLetterPrefs.shouldAutoShow()) {
+            if (!startupSplashActive && tab == Tab.Home && OpenSourceLetterPrefs.shouldAutoShow()) {
                 OpenSourceLetterPrefs.markAutoShownThisSession()
                 showOpenSourceLetter = true
             }
@@ -1700,6 +1703,7 @@ fun MobileRoot() {
     }
 
     androidx.compose.runtime.CompositionLocalProvider(
+        com.github.tvbox.osc.mobile.ui.detail.LocalOfflinePlayback provides ::openPlaybackItem,
         com.github.tvbox.osc.mobile.extension.LocalExtensionNavigator provides extensionNavigator,
     ) {
     Box(Modifier.fillMaxSize()) {
@@ -2083,7 +2087,7 @@ fun MobileRoot() {
                         ),
                     )
                 }
-                if (tab == Tab.Home && tmdbStack.isEmpty() && !homeSubPage && !imeVisible &&
+                if (!startupSplashActive && tab == Tab.Home && tmdbStack.isEmpty() && !homeSubPage && !imeVisible &&
                     !vpmSkinActive &&
                     !showPush && !showApiPicker && openingItem == null && tmdbMatchLoading == null) {
                     val starState = com.github.tvbox.osc.mobile.plugins.rememberOpenSourceStarState()
@@ -3767,6 +3771,17 @@ internal fun TmdbDetailWithPlay(
                 panelOpen = episodeSheetOpen || inlinePlayerSheet == com.github.tvbox.osc.mobile.ui.player.PlayerSheet.Episodes,
             )
         } else null
+        var downloadOpen by remember(binding, inlineMode, inline.sourceIndex) { mutableStateOf(false) }
+        val downloads = com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.feature(VideoDownloads::class.java)
+        val canDownload = downloads != null && (episodeSheetOpen || downloadOpen || episodeSheetMounted ||
+                inlinePlayerSheet == com.github.tvbox.osc.mobile.ui.player.PlayerSheet.Episodes) &&
+            hasCurrentInlineBinding() && !(inline.playingSourceIndex == inline.sourceIndex && vm.lastInlineRequest?.isLive == true) &&
+            playerSource?.episodes?.any { downloadableEpisode(it.url) } == true
+        val openDownloads: (() -> Unit)? = if (canDownload) ({
+            episodeSheetOpen = false
+            inlinePlayerSheet = com.github.tvbox.osc.mobile.ui.player.PlayerSheet.None
+            downloadOpen = true
+        }) else null
         // 内联播放器：非全屏时 16:9 停靠页面顶部，TMDB 详情内容在其下继续可见
         if (inlineMode && session != null) {
             if (playerStarted && inlinePlayerShown) {
@@ -3810,6 +3825,7 @@ internal fun TmdbDetailWithPlay(
                     qualities = inline.qualities,
                     qualityIndex = inline.qualityIndex,
                     onSelectQuality = ::selectInlineQuality,
+                    onDownload = openDownloads,
                     tmdbLogoUrl = TmdbApi.getImageUrl(state.displayLogoPath, "original"),
                     // 全屏播放左下角头像条：数据来自 TMDB 详情的 credits
                     tmdbCast = state.credits?.cast.orEmpty().take(12).map {
@@ -3850,6 +3866,15 @@ internal fun TmdbDetailWithPlay(
             }
         }
 
+        if (downloadOpen && canDownload) {
+            vm.inlineDownloadState()?.let { state ->
+                downloads?.Sheet(state, {
+                    if (hasCurrentInlineBinding() && vm.inline.value === inline)
+                        currentInlinePlayer()?.downloadRequest(state.inlinePlay) else null
+                }) { downloadOpen = false }
+            }
+        }
+
         // 内联选集面板
         if ((if (style2) episodeSheetOpen else episodeSheetMounted) && hasCurrentInlineBinding()) {
             WithUiStyle(UiStyle.CLASSIC) {
@@ -3865,6 +3890,7 @@ internal fun TmdbDetailWithPlay(
                         playInlineEpisode(index)
                     },
                     onSelectQuality = ::selectInlineQuality,
+                    onDownload = openDownloads,
                     onDismiss = { episodeSheetOpen = false },
                 )
             }
@@ -3878,6 +3904,7 @@ internal fun TmdbDetailWithPlay(
  */
 @Composable
 private fun InlineEpisodeSheet(
+    onDownload: (() -> Unit)?,
     playerEpisodeMeta: List<EpisodeMeta?>?,
     inline: com.github.tvbox.osc.mobile.ui.tmdb.InlineVodState,
     hazeState: HazeState,
@@ -3910,6 +3937,7 @@ private fun InlineEpisodeSheet(
             qualityIndex = inline.qualityIndex,
             onSelectQuality = onSelectQuality,
             toolbarActions = {
+                com.github.tvbox.osc.mobile.ui.player.EpisodeDownloadAction(onDownload)
                 Box(
                     Modifier
                         .size(32.dp)

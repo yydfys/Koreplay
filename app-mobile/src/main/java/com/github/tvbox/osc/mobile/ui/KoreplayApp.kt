@@ -2,19 +2,28 @@ package com.github.tvbox.osc.mobile.ui
 
 import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.tvbox.osc.mobile.BuildConfig
 import com.github.tvbox.osc.mobile.MainActivity
 import com.github.tvbox.osc.mobile.ui.settings.Disclaimer
 import com.github.tvbox.osc.mobile.ui.settings.DisclaimerGate
+import com.github.tvbox.osc.mobile.ui.splash.LocalStartupSplashActive
+import com.github.tvbox.osc.mobile.ui.splash.NewYearSplashOverlay
+import com.github.tvbox.osc.mobile.ui.splash.NewYearSplashPolicy
 import com.github.tvbox.osc.mobile.ui.theme.KoreplayTheme
 import com.github.tvbox.osc.mobile.ui.theme.SystemBarIconApplier
 import com.github.tvbox.osc.mobile.ui.theme.ThemeState
@@ -59,20 +68,44 @@ fun KoreplayApp(onDecline: () -> Unit = {}) {
     }
 
     KoreplayTheme(config) {
-        var accepted by remember { mutableStateOf(Disclaimer.isAccepted()) }
-        if (accepted) {
-            MobileRoot()
-            if (activity != null && pluginManagerVisible) {
-                activity.PluginToolsContent()
+        val debugPreviewSplash = remember(activity) {
+            BuildConfig.DEBUG &&
+                activity?.intent?.getBooleanExtra("debug_preview_new_year_splash", false) == true
+        }
+        var showNewYearSplash by rememberSaveable {
+            val shouldShow = NewYearSplashPolicy.shouldShowSplash(forcePreview = debugPreviewSplash)
+            if (shouldShow && !debugPreviewSplash) {
+                NewYearSplashPolicy.markShownInSession()
             }
-        } else {
-            DisclaimerGate(
-                onAccept = {
-                    Disclaimer.accept()
-                    accepted = true
-                },
-                onDecline = onDecline,
-            )
+            mutableStateOf(shouldShow)
+        }
+        val celebrationYear = remember { NewYearSplashPolicy.celebrationYear() }
+
+        CompositionLocalProvider(LocalStartupSplashActive provides showNewYearSplash) {
+            Box(Modifier.fillMaxSize()) {
+                var accepted by remember { mutableStateOf(Disclaimer.isAccepted()) }
+                if (accepted) {
+                    MobileRoot()
+                    if (activity != null && pluginManagerVisible) {
+                        activity.PluginToolsContent()
+                    }
+                } else {
+                    DisclaimerGate(
+                        onAccept = {
+                            Disclaimer.accept()
+                            accepted = true
+                        },
+                        onDecline = onDecline,
+                    )
+                }
+
+                if (showNewYearSplash) {
+                    NewYearSplashOverlay(
+                        year = celebrationYear,
+                        onFinished = { showNewYearSplash = false },
+                    )
+                }
+            }
         }
     }
 }

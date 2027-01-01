@@ -86,6 +86,7 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Source
@@ -930,6 +931,7 @@ fun DetailScreen(
                                 )
                             }
                         } else IntroTab(
+                            downloadRequest = { session.downloadRequest(state.inlinePlay) },
                             state = state,
                             immersive = immersive,
                             playing = { session.playing },
@@ -1283,6 +1285,7 @@ private fun SharedResumeBar(
 
 @Composable
 private fun IntroTab(
+    downloadRequest: () -> com.github.tvbox.osc.mobile.data.PlayRequest?,
     state: DetailUiState,
     immersive: Boolean = false,
     /** 只给选集律动条读：播放状态变化时只重组律动条，不重组整页 */
@@ -1319,6 +1322,12 @@ private fun IntroTab(
     val baseInlineHeight = inlineEpisodeHeight()
     val landscapeWindow = com.github.tvbox.osc.mobile.ui.adaptive.windowLayout().landscape
     val rawEpisodes = state.currentSource?.episodes.orEmpty()
+    val downloads = com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.feature(VideoDownloads::class.java)
+    var showDownloads by remember(state.info?.id, state.sourceIndex) { mutableStateOf(false) }
+    val canDownload = downloads != null && !(state.playingSourceIndex == state.sourceIndex && state.inlinePlay?.isLive == true) &&
+        rawEpisodes.any { downloadableEpisode(it.url) }
+    val onDownload: (() -> Unit)? = if (canDownload) ({ showDownloads = true }) else null
+    if (showDownloads && canDownload) downloads?.Sheet(state, downloadRequest) { showDownloads = false }
     val hasTmdb = remember(state.episodeMeta) { state.hasTmdbEpisodeText }
     val mode = state.episodeDisplayMode.visible(hasTmdb)
     val paging = rememberEpisodePanelPaging(
@@ -1412,6 +1421,7 @@ private fun IntroTab(
                             resolving = state.resolving,
                             playing = playing,
                             onToggleReversed = onToggleReversed,
+                            onDownload = onDownload,
                             onToggleLayout = onToggleEpisodeLayout,
                             onLocate = {
                                 if (paging.currentPosition >= 0) paging.jumpTo(paging.currentPosition)
@@ -1459,6 +1469,7 @@ private fun IntroTab(
                         nextMode = mode.next(hasTmdb),
                         resolving = state.resolving,
                         onToggleReversed = onToggleReversed,
+                        onDownload = onDownload,
                         onToggleLayout = onToggleEpisodeLayout,
                         onLocate = {
                             if (paging.currentPosition >= 0) paging.jumpTo(paging.currentPosition)
@@ -2648,6 +2659,7 @@ private fun EpisodeHeader(
     resolving: Boolean,
     immersive: Boolean = false,
     onToggleReversed: () -> Unit,
+    onDownload: (() -> Unit)?,
     onToggleLayout: () -> Unit,
     onLocate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2683,6 +2695,11 @@ private fun EpisodeHeader(
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(19.dp),
             )
+        }
+        if (onDownload != null) {
+            IconButton(onClick = onDownload) {
+                Icon(Icons.Rounded.Download, "离线下载", tint = scheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+            }
         }
         IconButton(onClick = onLocate) {
             Icon(
