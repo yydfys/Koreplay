@@ -309,9 +309,9 @@ flowchart TD
 
 <a href="https://github.com/ingriddaleusag-dotcom/Koreplay/releases">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://koreplay-market-stats.ingriddaleusag.workers.dev/card.svg?repo=android&amp;theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://koreplay-market-stats.ingriddaleusag.workers.dev/card.svg?repo=android&amp;theme=light" />
-    <img alt="Koreplay 实时数据概览" src="https://koreplay-market-stats.ingriddaleusag.workers.dev/card.svg?repo=android&amp;theme=light" width="840" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://koreplay-stats.dsglyy.xyz/card.svg?repo=android&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://koreplay-stats.dsglyy.xyz/card.svg?repo=android&amp;theme=light" />
+    <img alt="Koreplay 实时数据概览" src="https://koreplay-stats.dsglyy.xyz/card.svg?repo=android&amp;theme=light" width="840" />
   </picture>
 </a>
 

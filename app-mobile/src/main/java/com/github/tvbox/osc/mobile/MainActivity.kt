@@ -536,6 +536,7 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
                 onClose = ::closePluginManagerProcess,
                 onDismissResult = pluginMarket::dismissInstallResult,
                 onRetryInstall = pluginMarket::retryLastInstall,
+                onUpdateAll = pluginMarket::updateAll,
             )
         } else {
             val combined = manager.copy(

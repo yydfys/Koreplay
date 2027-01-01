@@ -36,9 +36,9 @@ Koreplay uses Trakt but is not endorsed or certified by Trakt.
 
 <a href="https://github.com/ingriddaleusag-dotcom/Koreplay-site/releases">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://koreplay-market-stats.ingriddaleusag.workers.dev/card.svg?repo=site&amp;theme=dark&amp;v=2" />
-    <source media="(prefers-color-scheme: light)" srcset="https://koreplay-market-stats.ingriddaleusag.workers.dev/card.svg?repo=site&amp;theme=light&amp;v=2" />
-    <img alt="Koreplay-site 实时数据概览" src="https://koreplay-market-stats.ingriddaleusag.workers.dev/card.svg?repo=site&amp;theme=light&amp;v=2" width="840" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://koreplay-stats.dsglyy.xyz/card.svg?repo=site&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://koreplay-stats.dsglyy.xyz/card.svg?repo=site&amp;theme=light" />
+    <img alt="Koreplay-site 实时数据概览" src="https://koreplay-stats.dsglyy.xyz/card.svg?repo=site&amp;theme=light" width="840" />
   </picture>
 </a>
 

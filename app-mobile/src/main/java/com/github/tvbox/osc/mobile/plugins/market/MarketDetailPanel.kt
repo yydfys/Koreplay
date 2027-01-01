@@ -325,7 +325,7 @@ internal fun MarketDetailPanel(
                         ?.let { " ${(otherProgress.received * 100 / it).coerceIn(0, 100)}%" }
                         .orEmpty()
                     PluginBanner(
-                        message = "正在处理 $otherName v${otherProgress.version}$pct",
+                        message = otherProgress.batchLabel + "正在处理 $otherName v${otherProgress.version}$pct",
                         tone = PluginTone.Accent,
                         icon = Icons.Rounded.Downloading,
                         actionText = if (state.operation == MarketOperation.DOWNLOADING || state.operation == MarketOperation.VERIFYING) "取消" else null,
@@ -477,7 +477,7 @@ private fun MarketDetailTransferBar(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PluginGlyph(icon, colors.primary, size = 34.dp, radius = 10.dp)
             Column(Modifier.weight(1f).padding(horizontal = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(phaseTitle, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(progress.batchLabel + phaseTitle, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
                     Text(subtitle, fontSize = 11.5.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

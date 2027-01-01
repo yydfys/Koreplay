@@ -64,6 +64,18 @@ internal data class MarketProgress(
     val version: String,
     val received: Long,
     val total: Long?,
+    /** 1-based position inside a batch update; both stay 0 for a single install. */
+    val batchIndex: Int = 0,
+    val batchTotal: Int = 0,
+) {
+    val batchLabel: String get() = if (batchTotal > 1) "全部更新 $batchIndex/$batchTotal · " else ""
+}
+
+/** One entry of a batch update: the installed component and its newest compatible version. */
+internal data class MarketUpdateTarget(
+    val entry: MarketEntry,
+    val version: MarketVersion,
+    val installedVersion: String,
 )
 
 internal data class MarketUpdate(
@@ -88,6 +100,8 @@ internal data class PluginMarketState(
     val acceptsSignedGuardChanges: Boolean = false,
     val loading: Boolean = false,
     val operation: MarketOperation = MarketOperation.IDLE,
+    /** True while a batch update queue runs, including the gaps between two items. */
+    val batchUpdating: Boolean = false,
     val progress: MarketProgress? = null,
     val installResult: MarketInstallResult? = null,
     val message: String? = null,
@@ -103,7 +117,7 @@ internal data class PluginMarketState(
     val homeUpdatesDismissed: Boolean = false,
     val ignoredHomeUpdates: Map<String, String> = emptyMap(),
 ) {
-    val busy: Boolean get() = operation != MarketOperation.IDLE
+    val busy: Boolean get() = operation != MarketOperation.IDLE || batchUpdating
     fun installedVersion(entry: MarketEntry): String? =
         if (entry.kind == "host") hostVersion.takeIf { hostVersionKnown && it.isNotBlank() } else installedVersions[entry.id]
 
@@ -128,7 +142,13 @@ internal data class PluginMarketState(
         return null
     }
 
-    val updates: List<MarketUpdate> get() = catalog?.entries.orEmpty().mapNotNull { entry ->
+    /**
+     * Everything a batch update would install, in queue order. Only versions compatible
+     * with the running host are included, and the host itself goes last: its update is
+     * handed to the Android system installer, which may replace this process, so every
+     * plugin must finish before that installer is launched.
+     */
+    val updateTargets: List<MarketUpdateTarget> get() = catalog?.entries.orEmpty().mapNotNull { entry ->
         if (entry.kind == "host" && !releaseInstallSupported) return@mapNotNull null
         val installed = installedVersion(entry) ?: return@mapNotNull null
         val candidates = entry.versions.filter { compatibility(it) == null }
@@ -139,13 +159,39 @@ internal data class PluginMarketState(
         latest ?: return@mapNotNull null
         val versionDiff = compareMarketVersions(latest.version, installed)
         val newer = versionDiff > 0 || (entry.kind == "host" && versionDiff == 0 && latest.versionCode != null && latest.versionCode > hostVersionCode)
-        if (newer) MarketUpdate(entry.id, entry.name, installed, latest.version) else null
+        if (newer) MarketUpdateTarget(entry, latest, installed) else null
+    }.sortedBy { if (it.entry.kind == "host") 1 else 0 }
+
+    val updates: List<MarketUpdate> get() = updateTargets.map {
+        MarketUpdate(it.entry.id, it.entry.name, it.installedVersion, it.version.version)
     }
     fun updateFor(entry: MarketEntry): MarketUpdate? = updates.firstOrNull { it.entryId == entry.id }
 
     /** Home preferences never change the full market/manager update list. */
     val homeUpdates: List<MarketUpdate> get() = if (!homeUpdateNoticesEnabled || homeUpdatesDismissed) emptyList()
         else updates.filter { ignoredHomeUpdates[it.entryId] != it.latestVersion }
+}
+
+/** Final message of a batch update; [failed] carries the entry name and its failure reason. */
+internal fun marketBatchSummaryText(
+    succeeded: List<String>,
+    failed: List<Pair<String, String>>,
+    hostInstallerLaunched: Boolean,
+    hostInstallPermissionNeeded: Boolean,
+): String {
+    val parts = mutableListOf<String>()
+    if (succeeded.isNotEmpty()) parts += "已更新 ${succeeded.size} 个：${succeeded.joinToString("、")}"
+    if (failed.isNotEmpty()) parts += "失败 ${failed.size} 个：" +
+        failed.joinToString("；") { (name, reason) -> "$name（$reason）" }
+    when {
+        hostInstallPermissionNeeded ->
+            parts += "本体安装包已下载完成，请先允许本应用安装安装包，再点「继续安装本体」"
+        hostInstallerLaunched ->
+            parts += "本体已打开 Android 系统安装界面，请按系统提示完成安装"
+    }
+    if (succeeded.isNotEmpty() && !hostInstallerLaunched && !hostInstallPermissionNeeded)
+        parts += "重新打开应用后生效"
+    return parts.joinToString("。") + "。"
 }
 
 internal data class MarketHostIdentity(

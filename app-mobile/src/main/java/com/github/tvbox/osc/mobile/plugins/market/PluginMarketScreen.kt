@@ -58,6 +58,7 @@ internal fun PluginMarketScreen(
     onHomeUpdateNoticesChange: (Boolean) -> Unit = {},
     onDismissResult: () -> Unit = onDismissMessage,
     onRetryInstall: () -> Unit = {},
+    onUpdateAll: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -197,6 +198,20 @@ internal fun PluginMarketScreen(
                         onSelect = { category = it; selectedId = null },
                         compact = landscape,
                     )
+                    if (state.updates.size >= 2 || state.batchUpdating) {
+                        PluginButton(
+                            text = if (state.batchUpdating) "正在全部更新…"
+                                else "全部更新（${state.updates.size}）",
+                            onClick = onUpdateAll,
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            style = PluginButtonStyle.Primary,
+                            icon = Icons.Rounded.SystemUpdateAlt,
+                            enabled = !state.busy,
+                            loading = state.batchUpdating,
+                            height = 42.dp,
+                        )
+                    }
                     if (landscape) {
                         Row(
                             Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 4.dp),
@@ -352,7 +367,7 @@ private fun MarketInstallResultDialog(
     when (result.status) {
         MarketResultStatus.SUCCESS -> PluginDialog(
             onDismiss = onDismiss,
-            title = "安装成功",
+            title = if (result.kind == "batch") "批量更新结果" else "安装成功",
             icon = Icons.Rounded.CheckCircleOutline,
             tone = PluginTone.Success,
             message = result.message,
@@ -362,11 +377,11 @@ private fun MarketInstallResultDialog(
         )
         MarketResultStatus.ERROR -> PluginDialog(
             onDismiss = onDismiss,
-            title = "${result.entryName} 安装失败",
+            title = if (result.kind == "batch") "批量更新结果" else "${result.entryName} 安装失败",
             icon = Icons.Rounded.ErrorOutline,
             tone = PluginTone.Danger,
             message = result.message,
-            confirmText = "重试",
+            confirmText = if (result.kind == "batch") "重试首个失败项" else "重试",
             onConfirm = onRetry,
             dismissText = "关闭",
         )
@@ -783,8 +798,9 @@ private fun MarketTransfer(state: PluginMarketState, onCancel: () -> Unit) {
         "${marketBytes(progress.received)}${total?.let { " / ${marketBytes(it)}" }.orEmpty()}"
     } else null
 
+    val batchLabel = progress?.batchLabel.orEmpty()
     PluginTransferCard(
-        title = "$phase · $name ${progress?.version.orEmpty()}".trim(),
+        title = "$batchLabel$phase · $name ${progress?.version.orEmpty()}".trim(),
         subtitle = subtitle,
         fraction = fraction,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

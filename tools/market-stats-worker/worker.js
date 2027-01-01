@@ -5,7 +5,16 @@ const ABI_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const GITHUB_OWNER = "ingriddaleusag-dotcom";
 const ANDROID_REPO = "Koreplay";
 const SITE_REPO = "Koreplay-site";
+const PC_REPO = "Koreplay_PC";
 const GITHUB_CACHE_TTL_MS = 15 * 60 * 1000;
+const EMPTY_REPO_SNAPSHOT = {
+  stars: 0,
+  forks: 0,
+  issues: 0,
+  totalDownloads: 0,
+  latestTag: "-",
+  latestDownloads: 0,
+};
 
 function formatCount(value) {
   const n = Number(value) || 0;
@@ -181,6 +190,14 @@ async function fetchRepoSnapshot(repo, env) {
   }
 }
 
+async function fetchRepoSnapshotSafe(repo, env, fallback) {
+  try {
+    return await fetchRepoSnapshot(repo, env);
+  } catch {
+    return fallback || { ...EMPTY_REPO_SNAPSHOT };
+  }
+}
+
 async function getGitHubSnapshot(env) {
   const now = Date.now();
   let cached = null;
@@ -190,7 +207,7 @@ async function getGitHubSnapshot(env) {
     ).first();
     if (row?.payload) {
       cached = { data: JSON.parse(row.payload), updatedAt: Number(row.updated_at) || 0 };
-      if (now - cached.updatedAt < GITHUB_CACHE_TTL_MS) {
+      if (now - cached.updatedAt < GITHUB_CACHE_TTL_MS && cached.data?.pc) {
         return cached.data;
       }
     }
@@ -198,42 +215,37 @@ async function getGitHubSnapshot(env) {
     // Table may not exist yet or transient read error; continue to live fetch.
   }
 
+  const prev = cached?.data || {};
+  const [android, site, pc] = await Promise.all([
+    fetchRepoSnapshotSafe(ANDROID_REPO, env, prev.android),
+    fetchRepoSnapshotSafe(SITE_REPO, env, prev.site),
+    fetchRepoSnapshotSafe(PC_REPO, env, prev.pc),
+  ]);
+  const fresh = {
+    android,
+    site,
+    pc,
+    syncedAt: new Date(now).toISOString().slice(0, 16).replace("T", " ") + " UTC",
+  };
   try {
-    const [android, site] = await Promise.all([
-      fetchRepoSnapshot(ANDROID_REPO, env),
-      fetchRepoSnapshot(SITE_REPO, env),
-    ]);
-    const fresh = {
-      android,
-      site,
-      syncedAt: new Date(now).toISOString().slice(0, 16).replace("T", " ") + " UTC",
-    };
-    try {
-      await env.DB.prepare(
-        `INSERT INTO github_cache (cache_key, payload, updated_at)
-         VALUES ('ecosystem', ?, ?)
-         ON CONFLICT(cache_key) DO UPDATE SET
-           payload = excluded.payload,
-           updated_at = excluded.updated_at`
-      )
-        .bind(JSON.stringify(fresh), now)
-        .run();
-    } catch {
-      // Ignore cache write errors.
-    }
-    return fresh;
+    await env.DB.prepare(
+      `INSERT INTO github_cache (cache_key, payload, updated_at)
+       VALUES ('ecosystem', ?, ?)
+       ON CONFLICT(cache_key) DO UPDATE SET
+         payload = excluded.payload,
+         updated_at = excluded.updated_at`
+    )
+      .bind(JSON.stringify(fresh), now)
+      .run();
   } catch {
-    if (cached?.data) return cached.data;
-    return {
-      android: { stars: 0, forks: 0, issues: 0, totalDownloads: 0, latestTag: "-", latestDownloads: 0 },
-      site: { stars: 0, forks: 0, issues: 0, totalDownloads: 0, latestTag: "-", latestDownloads: 0 },
-      syncedAt: "syncing...",
-    };
+    // Ignore cache write errors.
   }
+  return fresh;
 }
 
 function renderRepoCardSvg({ repo, theme, gh, market }) {
   const isSite = repo === "site";
+  const isPc = repo === "pc";
   const isLight = theme === "light";
   const c = isLight
     ? {
@@ -291,8 +303,8 @@ function renderRepoCardSvg({ repo, theme, gh, market }) {
         shadowOpacity: "0.35",
       };
 
-  const stat = isSite ? gh.site : gh.android;
-  const repoTitle = isSite ? "Koreplay-site" : "Koreplay";
+  const stat = isPc ? gh.pc || EMPTY_REPO_SNAPSHOT : isSite ? gh.site : gh.android;
+  const repoTitle = isPc ? "Koreplay PC" : isSite ? "Koreplay-site" : "Koreplay";
   const barTotal = 292;
 
   const starText = stat.stars >= 1000 ? formatCount(stat.stars) : formatComma(stat.stars);
@@ -306,15 +318,32 @@ function renderRepoCardSvg({ repo, theme, gh, market }) {
   let legend1 = "";
   let legend2 = "";
   let legend2Color = c.segSecondary;
-  const card2Title = "应用内插件市场";
   const card2Icon = `<path d="M404 83.5l6.5 3.5v7l-6.5 3.5-6.5-3.5v-7l6.5-3.5zM404 90.5v7m0-7l6.5-3.5M404 90.5l-6.5-3.5" fill="none" stroke="${c.iconStroke}" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />`;
-  const card2Big = formatCount(market.total);
-  const card2SubLeftLabel = "本体更新";
-  const card2SubLeftVal = formatCount(market.host);
-  const card2SubRightLabel = "插件安装";
-  const card2SubRightVal = formatCount(market.plugin);
+  let card2Title = "应用内插件市场";
+  let card2Big = formatCount(market.total);
+  let card2SubLeftLabel = "本体更新";
+  let card2SubLeftVal = formatCount(market.host);
+  let card2SubRightLabel = "插件安装";
+  let card2SubRightVal = formatCount(market.plugin);
 
-  if (isSite) {
+  if (isPc) {
+    const totalDl = stat.totalDownloads;
+    const latestDl = stat.latestDownloads;
+    heroValue = formatCount(totalDl);
+    heroUnit = "All Releases";
+    const safeTotal = Math.max(1, totalDl);
+    barSeg1Width = totalDl > 0 ? Math.max(12, Math.round((barTotal * (totalDl - latestDl)) / safeTotal)) : 0;
+    barSeg2Width = totalDl > 0 && latestDl > 0 ? Math.max(8, barTotal - barSeg1Width) : 0;
+    if (barSeg1Width + barSeg2Width > barTotal) barSeg1Width = barTotal - barSeg2Width;
+    legend1 = `历史版本 ${formatCount(Math.max(0, totalDl - latestDl))}`;
+    legend2 = `最新版本 ${formatCount(latestDl)}`;
+    card2Title = "最新版本下载";
+    card2Big = formatCount(latestDl);
+    card2SubLeftLabel = "当前版本";
+    card2SubLeftVal = stat.latestTag;
+    card2SubRightLabel = "";
+    card2SubRightVal = "";
+  } else if (isSite) {
     const totalDl = stat.totalDownloads;
     const latestDl = stat.latestDownloads;
     heroValue = formatCount(totalDl);
@@ -513,7 +542,8 @@ async function handleBadge(url, env) {
 
 async function handleCard(url, env) {
   const theme = url.searchParams.get("theme") === "light" ? "light" : "dark";
-  const repo = url.searchParams.get("repo") === "site" ? "site" : "android";
+  const repoParam = url.searchParams.get("repo");
+  const repo = repoParam === "site" ? "site" : repoParam === "pc" ? "pc" : "android";
   const [gh, market] = await Promise.all([getGitHubSnapshot(env), querySummary(env)]);
   const svg = renderRepoCardSvg({ repo, theme, gh, market });
   return new Response(svg, {

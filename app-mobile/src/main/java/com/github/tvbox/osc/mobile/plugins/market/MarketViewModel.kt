@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -12,7 +13,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -33,6 +33,7 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
     private var pendingApk: File? = null
     private var pendingApkTarget: Triple<String, String, String>? = null
     private var lastInstallRequest: Pair<MarketEntry, MarketVersion>? = null
+    private var batchRetry: MarketUpdateTarget? = null
     private var resultSequence = 0L
 
     init {
@@ -126,6 +127,7 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
     fun install(entry: MarketEntry, version: MarketVersion) {
         val current = mutableState.value
         if (current.busy) return
+        batchRetry = null
         lastInstallRequest = entry to version
         if (current.catalog?.entries?.none { it == entry && version in it.versions } != false) {
             emitResult(entry, version, MarketResultStatus.ERROR, "市场已变更，请重新选择版本")
@@ -135,61 +137,141 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
             emitResult(entry, version, MarketResultStatus.ERROR, reason)
             return
         }
-        mutableState.update { it.copy(operation = MarketOperation.DOWNLOADING,
-            progress = MarketProgress(entry.id, version.version, 0, version.size),
-            installResult = null, message = null, error = false) }
         operationJob = viewModelScope.launch {
-            var temporary: File? = null
             try {
-                val downloaded = repository.download(entry, version, current.proxyPrefix) { received, total ->
-                    mutableState.update { state ->
-                        if (state.operation == MarketOperation.DOWNLOADING) {
-                            state.copy(progress = MarketProgress(entry.id, version.version, received, total ?: version.size))
-                        } else state
-                    }
-                }
-                temporary = downloaded
-                ensureActive()
-                mutableState.update { it.copy(operation = MarketOperation.VERIFYING) }
-                withContext(Dispatchers.IO) { repository.verifyDownload(downloaded, version) { isActive } }
-                ensureActive()
-                mutableState.update { it.copy(operation = MarketOperation.INSTALLING) }
-                if (entry.kind == "host") {
-                    pendingApk = withContext(Dispatchers.IO) { repository.prepareApk(downloaded, version) }
-                    repository.reportDownload(current.catalog.statsEndpoint, entry, version)
-                    pendingApkTarget = Triple(entry.id, entry.name, version.version)
-                    mutableState.update { it.copy(pendingApk = true) }
-                    launchPendingApk()
-                } else {
-                    withContext(Dispatchers.IO) { repository.installPlugin(downloaded, entry, version) }
-                    repository.reportDownload(current.catalog.statsEndpoint, entry, version)
-                    refreshInstalledNow()
-                    emitResult(
+                val outcome = installOne(entry, version, current)
+                when {
+                    outcome.error != null ->
+                        emitResult(entry, version, MarketResultStatus.ERROR, outcome.error)
+                    entry.kind != "host" -> emitResult(
                         entry,
                         version,
                         MarketResultStatus.SUCCESS,
                         "${entry.name} v${version.version} 已安装完成，重新打开应用后生效。",
                         restartRequired = true,
                     )
+                    // A host install already reported through launchPendingApk().
                 }
             } catch (cancelled: CancellationException) {
                 emitResult(entry, version, MarketResultStatus.CANCELLED, "已取消下载 ${entry.name} v${version.version}")
                 throw cancelled
-            } catch (error: Exception) {
-                emitResult(entry, version, MarketResultStatus.ERROR, marketNetworkFailure(error))
-            } finally {
-                // 必须在挂起清理之前归零状态：协程取消后 withContext 返回外层上下文会重抛 CancellationException，
-                // 放在后面会导致 operation 永远停在 DOWNLOADING、取消按钮彻底失效。
-                mutableState.update { it.copy(operation = MarketOperation.IDLE, progress = null) }
-                val toDelete = temporary
-                if (toDelete != null) {
-                    withContext(NonCancellable + Dispatchers.IO) { toDelete.delete() }
+            }
+        }
+    }
+
+    /**
+     * One-click update of every component with a compatible newer version. Items run
+     * sequentially (progress and busy state model a single transfer), the host goes
+     * last because its system installer may replace this process, a failed item does
+     * not stop the rest, and only one summary result is reported at the end.
+     */
+    fun updateAll() {
+        val current = mutableState.value
+        if (current.busy) return
+        val targets = current.updateTargets
+        if (targets.isEmpty()) return
+        mutableState.update { it.copy(batchUpdating = true, installResult = null, message = null, error = false) }
+        operationJob = viewModelScope.launch {
+            val batch = MarketBatch(targets)
+            batchRetry = null
+            try {
+                batch.run({ mutableState.value }) { target, latest, index ->
+                    lastInstallRequest = target.entry to target.version
+                    installOne(target.entry, target.version, latest, index, targets.size)
                 }
+                batchRetry = batch.firstFailure
+                emitBatchResult(
+                    status = if (batch.failed.isEmpty()) MarketResultStatus.SUCCESS else MarketResultStatus.ERROR,
+                    text = batch.summary(),
+                    restartRequired = batch.restartRequired,
+                    dialogRestartRequired = batch.restartRequired && !batch.hostPending,
+                )
+            } catch (cancelled: CancellationException) {
+                emitBatchResult(
+                    status = MarketResultStatus.CANCELLED,
+                    text = batch.cancelledSummary(),
+                    restartRequired = batch.restartRequired,
+                )
+                throw cancelled
+            } finally {
+                mutableState.update { it.copy(batchUpdating = false, operation = MarketOperation.IDLE, progress = null) }
+            }
+        }
+    }
+
+    /**
+     * Downloads, verifies and installs a single component without reporting a result;
+     * callers decide how to present the outcome. Cancellation propagates.
+     */
+    private suspend fun installOne(
+        entry: MarketEntry,
+        version: MarketVersion,
+        snapshot: PluginMarketState,
+        batchIndex: Int = 0,
+        batchTotal: Int = 0,
+    ): MarketInstallOutcome {
+        mutableState.update { it.copy(operation = MarketOperation.DOWNLOADING,
+            progress = MarketProgress(entry.id, version.version, 0, version.size, batchIndex, batchTotal),
+            installResult = null, message = null, error = false) }
+        var temporary: File? = null
+        val job = currentCoroutineContext()[Job]
+        try {
+            val downloaded = repository.download(entry, version, snapshot.proxyPrefix) { received, total ->
+                mutableState.update { state ->
+                    if (state.operation == MarketOperation.DOWNLOADING) {
+                        state.copy(progress = MarketProgress(entry.id, version.version, received,
+                            total ?: version.size, batchIndex, batchTotal))
+                    } else state
+                }
+            }
+            temporary = downloaded
+            currentCoroutineContext().ensureActive()
+            mutableState.update { it.copy(operation = MarketOperation.VERIFYING) }
+            withContext(Dispatchers.IO) { repository.verifyDownload(downloaded, version) { job?.isActive == true } }
+            currentCoroutineContext().ensureActive()
+            mutableState.update { it.copy(operation = MarketOperation.INSTALLING) }
+            return if (entry.kind == "host") {
+                pendingApk = withContext(Dispatchers.IO) { repository.prepareApk(downloaded, version) }
+                repository.reportDownload(snapshot.catalog?.statsEndpoint.orEmpty(), entry, version)
+                pendingApkTarget = Triple(entry.id, entry.name, version.version)
+                mutableState.update { it.copy(pendingApk = true) }
+                val launched = launchPendingApk()
+                MarketInstallOutcome(hostInstallerLaunched = launched, hostInstallPermissionNeeded = !launched)
+            } else {
+                withContext(Dispatchers.IO) { repository.installPlugin(downloaded, entry, version) }
+                repository.reportDownload(snapshot.catalog?.statsEndpoint.orEmpty(), entry, version)
+                refreshInstalledNow()
+                MarketInstallOutcome()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return MarketInstallOutcome(error = marketNetworkFailure(error))
+        } finally {
+            // 必须在挂起清理之前归零状态：协程取消后 withContext 返回外层上下文会重抛 CancellationException，
+            // 放在后面会导致 operation 永远停在 DOWNLOADING、取消按钮彻底失效。
+            // 批量更新时保留 progress 显示队列位置，batchUpdating 保证 busy 不闪断，
+            // 全部结束时由 updateAll 统一清掉。
+            mutableState.update {
+                it.copy(operation = MarketOperation.IDLE,
+                    progress = if (batchTotal > 0) it.progress else null)
+            }
+            val toDelete = temporary
+            if (toDelete != null) {
+                withContext(NonCancellable + Dispatchers.IO) { toDelete.delete() }
             }
         }
     }
 
     fun retryLastInstall() {
+        batchRetry?.let { target ->
+            if (target !in mutableState.value.updateTargets) {
+                mutableState.update { it.copy(message = "更新项已变更，请重新检查更新", error = true) }
+                return
+            }
+            install(target.entry, target.version)
+            return
+        }
         val (entry, version) = lastInstallRequest ?: return
         install(entry, version)
     }
@@ -241,8 +323,9 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    private fun launchPendingApk() {
-        val file = pendingApk ?: return
+    /** Returns true when the system installer opened, false when install permission is needed first. */
+    private fun launchPendingApk(): Boolean {
+        val file = pendingApk ?: return false
         val launched = repository.launchApkInstaller(file)
         val target = pendingApkTarget ?: Triple("host", "Koreplay 本体", "")
         val status = if (launched) MarketResultStatus.APK_LAUNCHED else MarketResultStatus.APK_PERMISSION
@@ -261,6 +344,32 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
                 ),
                 message = null,
                 error = false,
+            )
+        }
+        return launched
+    }
+
+    private fun emitBatchResult(
+        status: MarketResultStatus,
+        text: String,
+        restartRequired: Boolean = false,
+        dialogRestartRequired: Boolean = restartRequired,
+    ) {
+        mutableState.update {
+            it.copy(
+                installResult = MarketInstallResult(
+                    id = ++resultSequence,
+                    entryId = "",
+                    entryName = "全部更新",
+                    kind = "batch",
+                    version = "",
+                    status = status,
+                    message = text,
+                    restartRequired = dialogRestartRequired,
+                ),
+                message = null,
+                error = false,
+                restartRequired = it.restartRequired || restartRequired,
             )
         }
     }
