@@ -333,3 +333,10 @@
 -keep class com.fongmi.legado.LegadoInteraction** { *; }
 -keep class com.fongmi.legado.LegadoImageRequest { *; }
 -keep class com.github.catvod.** { *; }
+
+# WebDAV 由外部 JAR 调用，XML 模型及注解通过反射读取。
+-keep class com.thegrizzlylabs.sardineandroid.** { *; }
+-keep class org.simpleframework.xml.** { *; }
+# Android 上 Simple XML 回退到 XmlPullParser，未引入 StAX。
+-dontwarn javax.xml.stream.XMLEventReader
+-dontwarn javax.xml.stream.events.**
