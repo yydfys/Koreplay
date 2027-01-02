@@ -221,6 +221,12 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Core loading may have failed before preferences or theme classes were available.
+        ReleaseIntegrity.startupFailure?.let {
+            super.onCreate(savedInstanceState)
+            showStartupFailure(it)
+            return
+        }
         val themeConfig = runCatching { ThemeState.config.value }.getOrNull()
         val initialDark = ThemeState.isDarkInContext(this, themeConfig)
         val initialBarStyle = if (initialDark) {
@@ -235,10 +241,6 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(ColorDrawable(ThemeState.launchBackgroundArgb(initialDark, themeConfig?.darkStyle)))
         themeConfig?.let { ThemeState.syncAppNightMode(this, it.mode) }
-        ReleaseIntegrity.startupFailure?.let {
-            showStartupFailure(it)
-            return
-        }
         // Every cold launch checks the user-configured source; foreground resumes are throttled.
         com.github.tvbox.osc.mobile.plugins.OpenSourceStarRepository.init(this)
         if (com.github.tvbox.osc.mobile.BuildConfig.DEBUG && intent?.getBooleanExtra("debug_skip_star_startup", false) == true) {
